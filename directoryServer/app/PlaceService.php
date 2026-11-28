@@ -108,7 +108,7 @@ final class PlaceService
         // Match the original Directory Server PlaceFields.address Joi rule:
         // /x,y,z/x,y,z,w with signed decimal components.
         return (bool)preg_match(
-            '~^/-?\\d+(?:\\.\\d*)?,-?\\d+(?:\\.\\d*)?,-?\\d+(?:\\.\\d*)?/-?\\d+(?:\\.\\d*)?,-?\\d+(?:\\.\\d*)?,-?\\d+(?:\\.\\d*)?,-?\\d+(?:\\.\\d*)?$~',
+            '~^.*\\/-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?\\/-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?$~',
             trim($address)
         );
     }
