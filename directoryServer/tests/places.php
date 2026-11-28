@@ -33,6 +33,7 @@ assert(!PlaceService::validateName('bad name', 32));
 assert(!PlaceService::validateName(str_repeat('A', 33), 32));
 assert(PlaceService::validateAddress('/0,0,0/0,0,0,1'));
 assert(PlaceService::validateAddress('/-1.5,2,3.25/0,0,0,1'));
+assert(PlaceService::validateAddress('192.0.2.10:40102/0,0,0/0,0,0,1'));
 assert(!PlaceService::validateAddress('/0,0,0'));
 assert(!PlaceService::validateAddress('/0,0,0/0,0,0,1/extra'));
 assert(PlaceService::canManage($account, $place, $domain));
