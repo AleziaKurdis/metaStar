@@ -830,8 +830,12 @@
     });
     byId('placeDetailsClose').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('placeDetailsCloseBottom').addEventListener('click', () => byId('placeDetailsDialog').close());
-    byId('domainDetailsClose').addEventListener('click', () => byId('domainDetailsDialog').close());
-    byId('domainDetailsCloseBottom').addEventListener('click', () => byId('domainDetailsDialog').close());
+    // Delegate both close controls from the dialog itself so they remain reliable
+    // if the dialog's internal markup is updated independently.
+    byId('domainDetailsDialog').addEventListener('click', (event) => {
+        const closeControl = event.target.closest('#domainDetailsClose, #domainDetailsCloseBottom');
+        if (closeControl) byId('domainDetailsDialog').close();
+    });
     byId('recordForm').addEventListener('submit', saveEditor);
     byId('recordCancel').addEventListener('click', () => byId('recordDialog').close());
     byId('recordCancelBottom').addEventListener('click', () => byId('recordDialog').close());
