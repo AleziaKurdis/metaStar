@@ -52,3 +52,15 @@
 @media(max-width:460px){.place-list-item{grid-template-columns:42px minmax(0,1fr)}.place-list-actions{grid-column:2;grid-row:auto}.place-list-meta{grid-column:2}.place-thumbnail{width:42px;height:42px}}
 
 .domain-card>.danger-button{margin-top:12px}
+
+/* Keep domain deletion in a compact right-hand action column. */
+.domain-card{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
+.domain-heading,.domain-details{grid-column:1;min-width:0}
+.domain-heading{grid-row:1}
+.domain-details{grid-row:2}
+.domain-card>.danger-button{grid-column:2;grid-row:1 / span 2;align-self:center;margin:0;padding:6px 10px;font-size:11px;white-space:nowrap}
+@media(max-width:560px){
+    .domain-card{column-gap:10px}
+    .domain-card>.danger-button{padding:5px 8px;font-size:10px}
+    .domain-details{grid-template-columns:1fr 1fr}
+}
