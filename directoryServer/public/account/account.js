@@ -295,9 +295,16 @@
         const button = document.getElementById('place-editor-submit');
         const message = document.getElementById('place-editor-message');
         const name = document.getElementById('place-name').value.trim();
-        const description = document.getElementById('place-description').value.trim();
+        const descriptionField = document.getElementById('place-description');
+        const description = descriptionField.value.trim();
         const address = document.getElementById('place-address').value.trim();
         const domainId = document.getElementById('place-domain').value;
+        if (!description) {
+            descriptionField.setCustomValidity('Description is required.');
+            descriptionField.reportValidity();
+            descriptionField.setCustomValidity('');
+            return;
+        }
         button.disabled = true;
         button.textContent = 'Creating…';
         message.hidden = true;
