@@ -145,9 +145,10 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     if (!PlaceService::validateName($name, (int)($config['max_name_length'] ?? 32))) Http::failure('Invalid place name');
     if (isset($input['displayName']) && !is_string($input['displayName'])) Http::failure('displayName must be a string');
     if (isset($input['description']) && !is_string($input['description'])) Http::failure('description must be a string');
-    if (!preg_match('~^(/[^\s]*)$~', $address)) Http::failure('Invalid place address');
+    if (!PlaceService::validateAddress($address)) Http::failure('Invalid place address');
     $domain = $store->first('domains', static fn(array $d): bool => ($d['id'] ?? '') === $domainId);
     if (!$domain) Http::failure('Domain not found', 404);
+    if (trim((string)($domain['network_address'] ?? $domain['networkAddr'] ?? '')) === '') Http::failure('Domain does not have a network address');
     if (!DomainService::isAdmin($account) && !DomainService::canSponsor($account, $domain)) Http::failure('Unauthorized', 403);
     if ($store->first('places', static fn(array $p): bool => strcasecmp((string)($p['name'] ?? ''), $name) === 0)) Http::failure('Place name already exists');
     $token = $auth->createToken($account, ['place'], -1);
