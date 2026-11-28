@@ -43,12 +43,35 @@
             <p id="token-management-message" class="inline-message" role="status" aria-live="polite" hidden></p>
         </section>
         <section class="panel">
-            <div class="panel-heading"><div><h2>My places</h2><p>Places hosted by domains sponsored by your account</p></div><button id="add-place" type="button" disabled title="Place creation will be added in the next update">Add place</button></div>
+            <div class="panel-heading"><div><h2>My places</h2><p>Places hosted by domains sponsored by your account</p></div><button id="add-place" type="button">Add place</button></div>
             <div id="places" class="places"><p class="muted">Loading places…</p></div>
         </section>
         <p class="admin-link" id="admin-link" hidden><a href="../dashboard/">Open server administration</a></p>
         <footer>MetaStar Directory Server · Account dashboard</footer>
     </main>
+    <dialog id="place-editor-dialog" class="domain-details-dialog place-editor-dialog">
+        <form id="place-editor-form">
+            <div class="domain-details-dialog-heading"><h2>Add Place</h2><button type="button" id="place-editor-cancel" aria-label="Close">×</button></div>
+            <label class="place-editor-field">Place Name*
+                <input id="place-name" name="name" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.-]*" title="Start with a letter. Use only letters, numbers, +, -, _ and . (maximum 32 characters)." autocomplete="off">
+                <small>Up to 32 characters. Start with a letter; allowed characters are letters, numbers, +, - , _ and .</small>
+            </label>
+            <label class="place-editor-field">Description*
+                <textarea id="place-description" name="description" required rows="4"></textarea>
+            </label>
+            <label class="place-editor-field">Location &amp; Orientation*
+                <input id="place-address" name="address" type="text" required value="/0,0,0/0,0,0,1" pattern="/-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?/-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?" title="Use /x,y,z/x,y,z,w with signed decimal numbers.">
+                <small>Format: /x,y,z/x,y,z,w</small>
+            </label>
+            <label class="place-editor-field">Assign to Domain*
+                <select id="place-domain" name="domainId" required>
+                    <option value="" selected disabled>Select a domain</option>
+                </select>
+            </label>
+            <p id="place-editor-message" class="inline-message error" role="alert" hidden></p>
+            <div class="domain-details-dialog-actions"><button type="button" class="secondary-button" id="place-editor-cancel-bottom">Cancel</button><button type="submit" class="secondary-button" id="place-editor-submit">Create</button></div>
+        </form>
+    </dialog>
     <dialog id="place-details-dialog" class="domain-details-dialog place-details-dialog">
         <div class="domain-details-dialog-heading"><h2 id="place-details-title">Place details</h2><button type="button" id="place-details-close" aria-label="Close">×</button></div>
         <div id="place-details-fields" class="place-details-panel"></div>
