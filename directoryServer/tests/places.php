@@ -27,7 +27,14 @@ $place = [
 $store->insert('places', $place);
 
 assert(PlaceService::validateName('Place-01.test', 32));
+assert(PlaceService::validateName('Place_Name+01', 32));
+assert(!PlaceService::validateName('1Place', 32));
 assert(!PlaceService::validateName('bad name', 32));
+assert(!PlaceService::validateName(str_repeat('A', 33), 32));
+assert(PlaceService::validateAddress('/0,0,0/0,0,0,1'));
+assert(PlaceService::validateAddress('/-1.5,2,3.25/0,0,0,1'));
+assert(!PlaceService::validateAddress('/0,0,0'));
+assert(!PlaceService::validateAddress('/0,0,0/0,0,0,1/extra'));
 assert(PlaceService::canManage($account, $place, $domain));
 assert(PlaceService::currentApiKey($store, $place) === $token['token']);
 assert(PlaceService::fieldValue($store, $place, 'address') === '/1,2,3/0,0,0,1');
