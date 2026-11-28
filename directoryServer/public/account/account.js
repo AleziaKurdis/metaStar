@@ -82,11 +82,14 @@
         dialog.showModal();
     }
 
+    let accountDomains = [];
+
     async function loadDomains() {
         const data = await request('../api/v1/user/domains');
+        accountDomains = Array.isArray(data.domains) ? data.domains : [];
         const container = document.getElementById('domains');
         container.textContent = '';
-        const domains = Array.isArray(data.domains) ? data.domains : [];
+        const domains = accountDomains;
         if (!domains.length) {
             container.appendChild(makeText('p', 'muted', 'No domains have registered with this directory for your account yet.'));
             return;
@@ -247,6 +250,83 @@
         }
     }
 
+    function openAddPlaceEditor() {
+        const dialog = document.getElementById('place-editor-dialog');
+        const form = document.getElementById('place-editor-form');
+        const select = document.getElementById('place-domain');
+        const message = document.getElementById('place-editor-message');
+        form.reset();
+        message.textContent = '';
+        message.hidden = true;
+        select.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Select a domain';
+        placeholder.disabled = true;
+        placeholder.selected = true;
+        select.appendChild(placeholder);
+        accountDomains.forEach((domain) => {
+            const option = document.createElement('option');
+            option.value = domain.id || domain.domainId || '';
+            option.textContent = (domain.name || 'Unnamed domain') +
+                (domain.network_address ? ' · ' + domain.network_address : '');
+            if (!domain.network_address) {
+                option.disabled = true;
+                option.textContent += ' (no network address)';
+            }
+            select.appendChild(option);
+        });
+        const submit = document.getElementById('place-editor-submit');
+        submit.disabled = !accountDomains.some(domain => !!domain.network_address);
+        if (!accountDomains.length) {
+            message.textContent = 'Register a domain before creating a place.';
+            message.hidden = false;
+        } else if (!accountDomains.some(domain => !!domain.network_address)) {
+            message.textContent = 'None of your domains has a network address yet.';
+            message.hidden = false;
+        }
+        dialog.showModal();
+    }
+
+    async function submitAddPlace(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const button = document.getElementById('place-editor-submit');
+        const message = document.getElementById('place-editor-message');
+        const name = document.getElementById('place-name').value.trim();
+        const descriptionField = document.getElementById('place-description');
+        const description = descriptionField.value.trim();
+        const address = document.getElementById('place-address').value.trim();
+        const domainId = document.getElementById('place-domain').value;
+        if (!description) {
+            descriptionField.setCustomValidity('Description is required.');
+            descriptionField.reportValidity();
+            descriptionField.setCustomValidity('');
+            return;
+        }
+        button.disabled = true;
+        button.textContent = 'Creating…';
+        message.hidden = true;
+        try {
+            await request('../api/v1/user/places', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ place: { name, description, address, domainId } })
+            });
+            document.getElementById('place-editor-dialog').close();
+            await loadPlaces();
+            setStatus('Place created successfully.', 'success');
+        } catch (error) {
+            message.textContent = error.message;
+            message.hidden = false;
+            message.className = 'inline-message error';
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Create';
+        }
+    }
+
     async function loadPlaces() {
         const data = await request('../api/v1/user/places');
         const container = document.getElementById('places');
@@ -343,6 +423,17 @@
         loadPlaces().catch(() => {});
     }, 30000);
 
+    document.getElementById('add-place').addEventListener('click', async () => {
+        try {
+            if (!accountDomains.length) await loadDomains();
+            openAddPlaceEditor();
+        } catch (error) {
+            setStatus(error.message, 'error');
+        }
+    });
+    document.getElementById('place-editor-form').addEventListener('submit', submitAddPlace);
+    document.getElementById('place-editor-cancel').addEventListener('click', () => document.getElementById('place-editor-dialog').close());
+    document.getElementById('place-editor-cancel-bottom').addEventListener('click', () => document.getElementById('place-editor-dialog').close());
     document.getElementById('place-details-close').addEventListener('click', () => document.getElementById('place-details-dialog').close());
     document.getElementById('place-details-close-bottom').addEventListener('click', () => document.getElementById('place-details-dialog').close());
     document.getElementById('domain-details-close').addEventListener('click', () => document.getElementById('domain-details-dialog').close());

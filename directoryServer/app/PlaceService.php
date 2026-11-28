@@ -98,7 +98,18 @@ final class PlaceService
 
     public static function validateName(string $name, int $maxLength): bool
     {
+        // Match the original Directory Server PlaceFields.name Joi rule.
         return $name !== '' && strlen($name) <= $maxLength &&
-            (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]*$/', $name);
+            (bool)preg_match('/^[A-Za-z][A-Za-z0-9+\\-_\\.]*$/', $name);
+    }
+
+    public static function validateAddress(string $address): bool
+    {
+        // Match the original Directory Server PlaceFields.address Joi rule:
+        // /x,y,z/x,y,z,w with signed decimal components.
+        return (bool)preg_match(
+            '~^.*\\/-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?\\/-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?,-?\\d+(\\.\\d*)?$~',
+            trim($address)
+        );
     }
 }
