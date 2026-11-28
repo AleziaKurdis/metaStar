@@ -102,9 +102,11 @@
         </form>
     </dialog>
     <dialog id="domainDetailsDialog" class="record-dialog domain-details-dialog">
-        <div class="dialog-heading"><h2 id="domainDetailsTitle">Domain details</h2><button type="button" class="dialog-close" id="domainDetailsClose" aria-label="Close">×</button></div>
-        <dl id="domainDetailsFields" class="domain-details-panel"></dl>
-        <div class="dialog-actions"><button type="button" class="secondary-button" id="domainDetailsCloseBottom">Close</button></div>
+        <form method="dialog">
+            <div class="dialog-heading"><h2 id="domainDetailsTitle">Domain details</h2><button type="submit" class="dialog-close" aria-label="Close">×</button></div>
+            <dl id="domainDetailsFields" class="domain-details-panel"></dl>
+            <div class="dialog-actions"><button type="submit" class="secondary-button">Close</button></div>
+        </form>
     </dialog>
     <dialog id="placeDetailsDialog" class="record-dialog place-details-dialog">
         <div class="dialog-heading"><h2 id="placeDetailsTitle">Place details</h2><button type="button" class="dialog-close" id="placeDetailsClose" aria-label="Close">×</button></div>
