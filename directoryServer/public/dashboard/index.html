@@ -109,9 +109,11 @@
         </form>
     </dialog>
     <dialog id="placeDetailsDialog" class="record-dialog place-details-dialog">
-        <div class="dialog-heading"><h2 id="placeDetailsTitle">Place details</h2><button type="button" class="dialog-close" id="placeDetailsClose" aria-label="Close">×</button></div>
-        <div id="placeDetailsFields" class="place-details-panel"></div>
-        <div class="dialog-actions"><button type="button" class="secondary-button" id="placeDetailsCloseBottom">Close</button></div>
+        <form method="dialog">
+            <div class="dialog-heading"><h2 id="placeDetailsTitle">Place details</h2><button type="submit" class="dialog-close" id="placeDetailsClose" aria-label="Close">×</button></div>
+            <div id="placeDetailsFields" class="place-details-panel"></div>
+            <div class="dialog-actions"><button type="submit" class="secondary-button" id="placeDetailsCloseBottom">Close</button></div>
+        </form>
     </dialog>
     <script src="dashboard.js" defer></script>
 </body>

@@ -38,8 +38,8 @@ $router->add('POST', '/api/v1/domains/temporary', static function (array $params
     $now = gmdate('c');
     $place = [
         'id' => JsonStore::uuid(), 'name' => $placeName, 'displayName' => $placeName,
-        'description' => 'A place in ' . $name, 'visibility' => 'open',
-        'maturity' => $domain['maturity'] ?? 'unrated', 'tags' => [], 'domainId' => $domain['id'],
+        'description' => 'A place in ' . $placeName, 'visibility' => 'open',
+        'maturity' => 'unrated', 'tags' => [], 'domainId' => $domain['id'],
         'managers' => $account ? [(string)($account['username'] ?? '')] : [],
         'path' => '/0,0,0/0,0,0,1', 'thumbnail' => null, 'images' => [],
         'currentAttendance' => 0, 'currentImages' => [], 'currentInfo' => '',

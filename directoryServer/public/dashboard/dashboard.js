@@ -221,11 +221,19 @@
         image.loading = 'lazy';
         if (value && /^(https?:|\/|data:image\/)/i.test(String(value))) {
             image.src = String(value);
-            image.addEventListener('error', () => { image.hidden = true; });
+            image.addEventListener('error', () => { image.replaceWith(placePlaceholder(className)); });
         } else {
-            image.hidden = true;
+            return placePlaceholder(className);
         }
         return image;
+    }
+
+    function placePlaceholder(className) {
+        const placeholder = document.createElement('div');
+        placeholder.className = className + ' place-thumbnail-placeholder';
+        placeholder.setAttribute('aria-label', 'No thumbnail');
+        placeholder.textContent = 'No image';
+        return placeholder;
     }
 
     function actionButton(parent, label, callback, danger = false) {
@@ -363,6 +371,8 @@
         content.appendChild(header);
         const rows = [
             ['Description', place.description || '—'],
+            ['Thumbnail', place.thumbnail || 'No thumbnail'],
+            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : 'No images'],
             ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : 'No tags found.'],
             ['Maturity', place.maturity || 'unrated'],
             ['Address', place.address || place.path || '—']
@@ -421,7 +431,11 @@
                 field('Domain', 'domainId', cache.domains[0]?.id || '', 'select', cache.domains.map(domain => ({ value: domain.id, label: domain.name }))),
                 field('Place name', 'name', ''),
                 field('Display name', 'displayName', ''),
+                field('Thumbnail URL', 'thumbnail', ''),
                 field('Description', 'description', '', 'textarea'),
+                field('Images (one URL per line)', 'images', '', 'textarea'),
+                field('Tags (one per line)', 'tags', '', 'textarea'),
+                field('Maturity', 'maturity', 'unrated', 'select', ['unrated', 'everyone', 'teen', 'mature', 'adult']),
                 field('Virtual address', 'address', '/0,0,0/0,0,0,1', 'text', null, false, 'Format: /x,y,z/x,y,z,w. The default places the bookmark at the domain origin.')
             ];
         }
@@ -447,7 +461,10 @@
         return [
             field('Place name', 'name', item.name || ''),
             field('Display name', 'displayName', item.displayName || item.name || ''),
+            field('Thumbnail URL', 'thumbnail', item.thumbnail || ''),
             field('Description', 'description', item.description || '', 'textarea'),
+            field('Images (one URL per line)', 'images', (item.images || []).join('\\n'), 'textarea'),
+            field('Tags (one per line)', 'tags', (item.tags || []).join('\\n'), 'textarea'),
             field('Visibility', 'visibility', item.visibility || 'open', 'select', ['open', 'friends', 'connections', 'private']),
             field('Maturity', 'maturity', item.maturity || 'unrated', 'select', ['unrated', 'everyone', 'teen', 'mature', 'adult']),
             field('Virtual path', 'path', item.path || '/0,0,0/0,0,0,1')
@@ -482,7 +499,7 @@
         }
         input.name = definition.key;
         input.dataset.field = definition.key;
-        if (['email', 'name', 'label', 'address', 'domainId'].includes(definition.key)) input.required = true;
+        if (['email', 'name', 'label', 'address', 'domainId'].includes(definition.key) || (definition.key === 'description' && (editing?.type === 'create-place' || editing?.type === 'place'))) input.required = true;
         if (definition.type === 'number') { input.min = '0'; if (definition.key === 'network_port') { input.min = '1'; input.max = '65535'; } }
         input.disabled = !!definition.disabled;
         wrapper.appendChild(input);
@@ -602,6 +619,7 @@
                 name: values.name,
                 displayName: values.displayName || values.name,
                 description: values.description || '',
+                thumbnail: values.thumbnail || '', images: values.images || [], tags: values.tags || [], maturity: values.maturity || 'unrated',
                 address: values.address
             } })
         });
@@ -628,7 +646,9 @@
             const values = {};
             inputs.forEach(input => {
                 if (input.disabled) return;
-                values[input.dataset.field] = input.type === 'checkbox' ? input.checked : (input.type === 'number' ? Number(input.value) : input.value.trim());
+                let value = input.type === 'checkbox' ? input.checked : (input.type === 'number' ? Number(input.value) : input.value.trim());
+                if (['images', 'tags'].includes(input.dataset.field)) value = value.split(/\\r?\\n/).map(item => item.trim()).filter(Boolean);
+                values[input.dataset.field] = value;
             });
             if (type === 'create-domain') {
                 if (values.network_port && (values.network_port < 1 || values.network_port > 65535)) throw new Error('Network port must be between 1 and 65535.');

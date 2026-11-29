@@ -83,6 +83,7 @@
     }
 
     let accountDomains = [];
+    let selectedPlace = null;
 
     async function loadDomains() {
         const data = await request('../api/v1/user/domains');
@@ -188,11 +189,19 @@
         image.loading = 'lazy';
         if (value && /^(https?:|\/|data:image\/)/i.test(String(value))) {
             image.src = String(value);
-            image.addEventListener('error', () => { image.hidden = true; });
+            image.addEventListener('error', () => { image.replaceWith(placePlaceholder(className)); });
         } else {
-            image.hidden = true;
+            return placePlaceholder(className);
         }
         return image;
+    }
+
+    function placePlaceholder(className) {
+        const placeholder = document.createElement('div');
+        placeholder.className = className + ' place-thumbnail-placeholder';
+        placeholder.textContent = 'No image';
+        placeholder.setAttribute('aria-label', 'No thumbnail');
+        return placeholder;
     }
 
     function openPlaceDetails(place) {
@@ -209,6 +218,7 @@
         content.appendChild(header);
         [
             ['Description', place.description || '—'],
+            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : 'No images'],
             ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : 'No tags found.'],
             ['Maturity', place.maturity || 'unrated'],
             ['Address', place.address || place.path || '—']
@@ -235,6 +245,7 @@
             domainDetails.appendChild(wrapper);
         });
         content.appendChild(domainDetails);
+        selectedPlace = place;
         document.getElementById('place-details-title').textContent = place.displayName || place.name || 'Place details';
         document.getElementById('place-details-dialog').showModal();
     }
@@ -256,6 +267,11 @@
         const select = document.getElementById('place-domain');
         const message = document.getElementById('place-editor-message');
         form.reset();
+        document.getElementById('place-editor-dialog').dataset.mode = 'create';
+        document.getElementById('place-domain').disabled = false;
+        document.querySelector('#place-editor-dialog h2').textContent = 'Add Place';
+        document.getElementById('place-editor-submit').textContent = 'Create';
+        document.getElementById('place-name').disabled = false;
         message.textContent = '';
         message.hidden = true;
         select.replaceChildren();
@@ -269,7 +285,7 @@
             const option = document.createElement('option');
             option.value = domain.id || domain.domainId || '';
             option.textContent = (domain.name || 'Unnamed domain') +
-                (domain.network_address ? ' · ' + domain.network_address : '');
+                (domain.network_address ? ' · ' + domain.network_address + (domain.network_port ? ':' + domain.network_port : '') : '');
             if (!domain.network_address) {
                 option.disabled = true;
                 option.textContent += ' (no network address)';
@@ -299,6 +315,12 @@
         const description = descriptionField.value.trim();
         const address = document.getElementById('place-address').value.trim();
         const domainId = document.getElementById('place-domain').value;
+        const thumbnail = document.getElementById('place-thumbnail').value.trim();
+        const images = document.getElementById('place-images').value.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+        const tags = document.getElementById('place-tags').value.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+        const maturity = document.getElementById('place-maturity').value;
+        if (thumbnail && !/^https?:\\/\\//i.test(thumbnail)) { showInline('place-editor-message', 'Thumbnail must be an HTTP(S) URL.', 'error'); return; }
+        if (images.some(value => !/^https?:\\/\\//i.test(value))) { showInline('place-editor-message', 'Every image must be an HTTP(S) URL.', 'error'); return; }
         if (!description) {
             descriptionField.setCustomValidity('Description is required.');
             descriptionField.reportValidity();
@@ -309,19 +331,33 @@
         button.textContent = 'Creating…';
         message.hidden = true;
         try {
-            await request('../api/v1/user/places', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ place: { name, description, address, domainId } })
-            });
-            document.getElementById('place-editor-dialog').close();
-            await loadPlaces();
-            setStatus('Place created successfully.', 'success');
+            const dialog = document.getElementById('place-editor-dialog');
+            if (dialog.dataset.mode === 'edit' && selectedPlace) {
+                const id = encodeURIComponent(selectedPlace.id || selectedPlace.placeId);
+                const changes = { name, description, thumbnail, images, tags, maturity, path: address };
+                for (const [field, value] of Object.entries(changes)) {
+                    await request('../api/v1/places/' + id + '/field/' + field, {
+                        method: 'POST', body: JSON.stringify({ set: value })
+                    });
+                }
+                dialog.close();
+                await loadPlaces();
+                setStatus('Place updated successfully.');
+            } else {
+                await request('../api/v1/user/places', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ place: { name, description, address, domainId, thumbnail, images, tags, maturity } })
+                });
+                dialog.close();
+                await loadPlaces();
+                setStatus('Place created successfully.');
+            }
         } catch (error) {
             message.textContent = error.message;
             message.hidden = false;
             message.className = 'inline-message error';
-        } finally {
+        }        } finally {
             button.disabled = false;
             button.textContent = 'Create';
         }
@@ -340,11 +376,16 @@
             const item = document.createElement('article');
             item.className = 'place place-list-item';
             item.appendChild(placeThumbnail(place.thumbnail));
+            const details = document.createElement('dl');
+            details.className = 'place-list-details';
+            [['Place Name', place.displayName || place.name || 'Unnamed place'], ['Maturity', place.maturity || 'unrated'], ['Domain', place.domain?.name || '—']].forEach(([label, value]) => {
+                const row = document.createElement('div'); row.append(makeText('dt', '', label), makeText('dd', '', value)); details.appendChild(row);
+            });
             const name = makeText('button', 'place-name-button', place.displayName || place.name || 'Unnamed place');
             name.type = 'button';
             name.addEventListener('click', () => openPlaceDetails(place));
             item.appendChild(name);
-            item.appendChild(makeText('span', 'place-list-meta', (place.maturity || 'unrated') + ' · ' + (place.domain?.name || '—')));
+            item.appendChild(details);
             const actions = makeText('div', 'place-list-actions', '');
             const remove = makeText('button', 'danger-button', 'Delete');
             remove.type = 'button';
@@ -434,6 +475,24 @@
     document.getElementById('place-editor-form').addEventListener('submit', submitAddPlace);
     document.getElementById('place-editor-cancel').addEventListener('click', () => document.getElementById('place-editor-dialog').close());
     document.getElementById('place-editor-cancel-bottom').addEventListener('click', () => document.getElementById('place-editor-dialog').close());
+    document.getElementById('place-details-edit').addEventListener('click', () => {
+        if (!selectedPlace) return;
+        const dialog = document.getElementById('place-editor-dialog');
+        const form = document.getElementById('place-editor-form');
+        form.reset(); dialog.dataset.mode = 'edit';
+        document.getElementById('place-domain').disabled = true;
+        document.querySelector('#place-editor-dialog h2').textContent = 'Edit Place';
+        document.getElementById('place-editor-submit').textContent = 'Save';
+        document.getElementById('place-name').value = selectedPlace.name || '';
+        document.getElementById('place-name').disabled = false;
+        document.getElementById('place-thumbnail').value = selectedPlace.thumbnail || '';
+        document.getElementById('place-description').value = selectedPlace.description || '';
+        document.getElementById('place-images').value = (selectedPlace.images || []).join('\\n');
+        document.getElementById('place-tags').value = (selectedPlace.tags || []).join('\\n');
+        document.getElementById('place-maturity').value = selectedPlace.maturity || 'unrated';
+        document.getElementById('place-address').value = selectedPlace.address || selectedPlace.path || '/0,0,0/0,0,0,1';
+        document.getElementById('place-details-dialog').close(); dialog.showModal();
+    });
     document.getElementById('place-details-close').addEventListener('click', () => document.getElementById('place-details-dialog').close());
     document.getElementById('place-details-close-bottom').addEventListener('click', () => document.getElementById('place-details-dialog').close());
     document.getElementById('domain-details-close').addEventListener('click', () => document.getElementById('domain-details-dialog').close());

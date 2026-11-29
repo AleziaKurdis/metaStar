@@ -103,6 +103,25 @@ final class PlaceService
             (bool)preg_match('/^[A-Za-z][A-Za-z0-9+\\-_\\.]*$/', $name);
     }
 
+    public static function validateDescription(string $description): bool
+    {
+        $length = function_exists('mb_strlen') ? mb_strlen($description, 'UTF-8') : preg_match_all('/./us', $description);
+        return $length !== false && $length <= 1024;
+    }
+
+    public static function validateUrl(string $url): bool
+    {
+        return $url === '' || (filter_var($url, FILTER_VALIDATE_URL) !== false &&
+            in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true));
+    }
+
+    public static function validateStringArray(mixed $value): bool
+    {
+        if (!is_array($value)) return false;
+        foreach ($value as $item) if (!is_string($item)) return false;
+        return true;
+    }
+
     public static function validateAddress(string $address): bool
     {
         // Match the original Directory Server PlaceFields.address Joi rule:
