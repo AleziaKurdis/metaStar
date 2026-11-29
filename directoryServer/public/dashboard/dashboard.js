@@ -371,9 +371,9 @@
         content.appendChild(header);
         const rows = [
             ['Description', place.description || '—'],
-            ['Thumbnail', place.thumbnail || 'No thumbnail'],
-            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : 'No images'],
-            ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : 'No tags found.'],
+            ['Thumbnail', place.thumbnail || ''],
+            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : ''],
+            ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : ''],
             ['Maturity', place.maturity || 'unrated'],
             ['Address', place.address || place.path || '—']
         ];
