@@ -408,6 +408,117 @@
         footer.textContent = places.length.toLocaleString() + (places.length === 1 ? ' place' : ' places');
     }
 
+    let currentAccount = null;
+
+    function setAccountImage(containerId, url, className, emptyLabel) {
+        const container = document.getElementById(containerId);
+        container.replaceChildren();
+        if (url && /^(https?:|\\/|data:image\\/)/i.test(String(url))) {
+            const image = document.createElement('img');
+            image.className = className;
+            image.alt = '';
+            image.loading = 'lazy';
+            image.src = String(url);
+            image.addEventListener('error', () => {
+                container.replaceChildren(makeText('span', 'account-image-empty', emptyLabel));
+            });
+            container.appendChild(image);
+        } else {
+            container.appendChild(makeText('span', 'account-image-empty', emptyLabel));
+        }
+    }
+
+    function renderAccount(account) {
+        currentAccount = account;
+        document.getElementById('account-id').textContent = account.accountId || '—';
+        document.getElementById('account-username').textContent = account.username || '—';
+        document.getElementById('account-email').textContent = account.email || '—';
+        document.getElementById('account-online').textContent = account.location?.online ? 'Online' : 'Offline';
+        document.getElementById('account-created').textContent = formatDate(account.when_account_created);
+        const images = account.images || {};
+        setAccountImage('account-hero', images.hero, 'account-hero-image', 'No hero image');
+        setAccountImage('account-tiny', images.tiny, 'account-tiny-image', 'No tiny image');
+        setAccountImage('account-thumbnail', images.thumbnail, 'account-thumbnail-image', 'No thumbnail');
+    }
+
+    async function loadAccount() {
+        const data = await request('../api/v1/account/' + encodeURIComponent(accountId));
+        renderAccount(data.account || {});
+    }
+
+    function openAccountEditor() {
+        if (!currentAccount) return;
+        document.getElementById('account-edit-username').value = currentAccount.username || '';
+        document.getElementById('account-edit-email').value = currentAccount.email || '';
+        document.getElementById('account-edit-hero').value = currentAccount.images?.hero || '';
+        document.getElementById('account-edit-tiny').value = currentAccount.images?.tiny || '';
+        document.getElementById('account-edit-thumbnail').value = currentAccount.images?.thumbnail || '';
+        const message = document.getElementById('account-editor-message');
+        message.textContent = '';
+        message.hidden = true;
+        document.getElementById('account-editor-dialog').showModal();
+    }
+
+    async function submitAccountEdit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const button = document.getElementById('account-editor-save');
+        const message = document.getElementById('account-editor-message');
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        message.hidden = true;
+        const values = {
+            username: document.getElementById('account-edit-username').value.trim(),
+            email: document.getElementById('account-edit-email').value.trim(),
+            hero: document.getElementById('account-edit-hero').value.trim(),
+            tiny: document.getElementById('account-edit-tiny').value.trim(),
+            thumbnail: document.getElementById('account-edit-thumbnail').value.trim()
+        };
+        try {
+            const base = '../api/v1/account/' + encodeURIComponent(accountId) + '/field/';
+            const changes = [
+                ['username', values.username, currentAccount.username || ''],
+                ['email', values.email, currentAccount.email || ''],
+                ['images_hero', values.hero, currentAccount.images?.hero || ''],
+                ['images_tiny', values.tiny, currentAccount.images?.tiny || ''],
+                ['images_thumbnail', values.thumbnail, currentAccount.images?.thumbnail || '']
+            ];
+            for (const [field, value, previous] of changes) {
+                if (value !== previous) {
+                    await request(base + field, { method: 'POST', body: JSON.stringify({ set: value }) });
+                }
+            }
+            await loadAccount();
+            document.getElementById('username').textContent = currentAccount.username || 'Directory user';
+            document.getElementById('signed-in-as').textContent = currentAccount.username || '';
+            document.getElementById('account-editor-dialog').close();
+            setStatus('Account updated successfully.', 'success');
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = 'inline-message error';
+            message.hidden = false;
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Save changes';
+        }
+    }
+
+    async function deleteOwnAccount() {
+        if (!window.confirm('Permanently delete your account? This also removes your access tokens, sponsored domains and their places, owned places, pending requests, and relationship references. This action cannot be undone.')) return;
+        const button = document.getElementById('delete-account');
+        button.disabled = true;
+        try {
+            await request('../api/v1/account/' + encodeURIComponent(accountId), { method: 'DELETE' });
+            [TOKEN_KEY, 'overteAccountUser', 'overteAccountId', 'overteAccountRoles',
+                'overteDashboardToken', 'overteDashboardUser', 'overteDashboardAccountId'].forEach((key) => sessionStorage.removeItem(key));
+            window.location.replace('../login/');
+        } catch (error) {
+            setStatus(error.message, 'error');
+            button.disabled = false;
+        }
+    }
+
     async function load() {
         if (!token) { fail('You are not signed in.'); return; }
         try {
@@ -415,15 +526,19 @@
             const user = profile.user || {};
             document.getElementById('username').textContent = user.username || 'Overte user';
             document.getElementById('signed-in-as').textContent = user.username || '';
-            document.getElementById('account-username').textContent = user.username || '—';
-            document.getElementById('account-id').textContent = user.accountid || '—';
             document.getElementById('admin-link').hidden = !JSON.parse(sessionStorage.getItem('overteAccountRoles') || '[]').includes('admin');
-            await Promise.all([loadDomains(), loadTokens(), loadPlaces()]);
+            await Promise.all([loadAccount(), loadDomains(), loadTokens(), loadPlaces()]);
             setStatus('You are signed in.');
         } catch (error) {
             fail(error.message);
         }
     }
+
+    document.getElementById('edit-account').addEventListener('click', openAccountEditor);
+    document.getElementById('delete-account').addEventListener('click', deleteOwnAccount);
+    document.getElementById('account-editor-form').addEventListener('submit', submitAccountEdit);
+    document.getElementById('account-editor-close').addEventListener('click', () => document.getElementById('account-editor-dialog').close());
+    document.getElementById('account-editor-cancel').addEventListener('click', () => document.getElementById('account-editor-dialog').close());
 
     document.getElementById('generate-domain-token').addEventListener('click', async (event) => {
         const button = event.currentTarget;
