@@ -46,3 +46,5 @@
 .place-domain-row:last-child{border-bottom:0}
 
 .place-details-dialog{padding:22px}
+
+.place-thumbnail-placeholder{display:grid;place-items:center;min-width:48px;min-height:48px;border:1px dashed var(--line);border-radius:6px;background:#151b1f;color:var(--muted);font-size:9px;text-align:center}.place-detail-thumbnail.place-thumbnail-placeholder{width:52px;height:52px;border-radius:50%}
