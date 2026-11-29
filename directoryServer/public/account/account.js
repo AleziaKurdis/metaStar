@@ -285,7 +285,7 @@
             const option = document.createElement('option');
             option.value = domain.id || domain.domainId || '';
             option.textContent = (domain.name || 'Unnamed domain') +
-                (domain.network_address ? ' · ' + domain.network_address : '');
+                (domain.network_address ? ' · ' + domain.network_address + (domain.network_port ? ':' + domain.network_port : '') : '');
             if (!domain.network_address) {
                 option.disabled = true;
                 option.textContent += ' (no network address)';
