@@ -259,6 +259,7 @@
         const message = document.getElementById('place-editor-message');
         form.reset();
         document.getElementById('place-editor-dialog').dataset.mode = 'create';
+        document.getElementById('place-domain').disabled = false;
         document.querySelector('#place-editor-dialog h2').textContent = 'Add Place';
         document.getElementById('place-editor-submit').textContent = 'Create';
         document.getElementById('place-name').disabled = false;
@@ -456,6 +457,7 @@
         const dialog = document.getElementById('place-editor-dialog');
         const form = document.getElementById('place-editor-form');
         form.reset(); dialog.dataset.mode = 'edit';
+        document.getElementById('place-domain').disabled = true;
         document.querySelector('#place-editor-dialog h2').textContent = 'Edit Place';
         document.getElementById('place-editor-submit').textContent = 'Save';
         document.getElementById('place-name').value = selectedPlace.name || '';
