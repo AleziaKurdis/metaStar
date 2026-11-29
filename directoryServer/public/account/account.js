@@ -267,8 +267,11 @@
         const message = document.getElementById('place-editor-message');
         form.reset();
         document.getElementById('place-editor-dialog').dataset.mode = 'create';
+        ['place-thumbnail', 'place-images', 'place-tags', 'place-maturity', 'place-domain'].forEach((id) => {
+            document.getElementById(id).closest('.place-editor-field').hidden =
+                ['place-thumbnail', 'place-images', 'place-tags', 'place-maturity'].includes(id) ? true : false;
+        });
         document.getElementById('place-domain').disabled = false;
-        document.getElementById('place-domain').closest('.place-editor-field').hidden = false;
         document.querySelector('#place-editor-dialog h2').textContent = 'Add Place';
         document.getElementById('place-editor-submit').textContent = 'Create';
         document.getElementById('place-name').disabled = false;
@@ -480,8 +483,10 @@
         const dialog = document.getElementById('place-editor-dialog');
         const form = document.getElementById('place-editor-form');
         form.reset(); dialog.dataset.mode = 'edit';
-        const domainField = document.getElementById('place-domain').closest('.place-editor-field');
-        domainField.hidden = true;
+        ['place-thumbnail', 'place-images', 'place-tags', 'place-maturity'].forEach((id) => {
+            document.getElementById(id).closest('.place-editor-field').hidden = false;
+        });
+        document.getElementById('place-domain').closest('.place-editor-field').hidden = true;
         document.getElementById('place-domain').disabled = true;
         document.querySelector('#place-editor-dialog h2').textContent = 'Edit Place';
         document.getElementById('place-editor-submit').textContent = 'Save';
