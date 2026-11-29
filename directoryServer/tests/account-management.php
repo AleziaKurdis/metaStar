@@ -42,6 +42,13 @@ assert(AccountManagement::findAccount($store, $alice['id'])['availability'] === 
 
 AccountManagement::setField($store, $aliceNow, $aliceNow, 'email', 'ALICE2@example.test', $config);
 assert(AccountManagement::findAccount($store, $alice['id'])['email'] === 'alice2@example.test');
+AccountManagement::setField($store, $aliceNow, $aliceNow, 'images_hero', 'https://example.test/hero.jpg', $config);
+AccountManagement::setField($store, $aliceNow, $aliceNow, 'images_tiny', 'https://example.test/tiny.jpg', $config);
+AccountManagement::setField($store, $aliceNow, $aliceNow, 'images_thumbnail', 'https://example.test/thumbnail.jpg', $config);
+$aliceWithImages = AccountManagement::findAccount($store, $alice['id']);
+assert($aliceWithImages['imagesHero'] === 'https://example.test/hero.jpg');
+assert($aliceWithImages['imagesTiny'] === 'https://example.test/tiny.jpg');
+assert($aliceWithImages['imagesThumbnail'] === 'https://example.test/thumbnail.jpg');
 AccountManagement::setField($store, $aliceNow, $aliceNow, 'username', 'Alicia', $config);
 assert(AccountManagement::findAccount($store, $alice['id'])['username'] === 'Alicia');
 $bobNow = AccountManagement::findAccount($store, $bob['id']);
