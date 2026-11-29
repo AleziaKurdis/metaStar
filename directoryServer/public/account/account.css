@@ -83,3 +83,20 @@
 
 /* Ensure hidden editor fields stay hidden despite the field's grid display rule. */
 .place-editor-field[hidden]{display:none!important}
+
+
+/* Account Places table, matching the administration table presentation. */
+.account-table-panel{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.account-table-scroll{overflow-x:auto}
+.account-places-table{width:100%;border-collapse:collapse;white-space:nowrap}
+.account-places-table th,.account-places-table td{padding:12px 15px;border-bottom:1px solid var(--line);text-align:left}
+.account-places-table th{background:#202a2f;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.account-places-table td{font-size:12px}
+.account-places-table tbody tr:last-child td{border-bottom:0}
+.account-places-table tbody tr:hover{background:#202a2f}
+.account-places-table .place-thumbnail,.account-places-table .place-thumbnail-placeholder{width:48px;height:48px}
+.account-table-empty{padding:28px 15px!important;color:var(--muted);text-align:center!important}
+.account-table-footer{padding:12px 15px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.account-actions-cell{white-space:nowrap}
+.account-actions-cell .danger-button{padding:6px 9px;font-size:11px}
+@media(max-width:560px){.account-places-table th,.account-places-table td{padding:10px 11px}}
