@@ -248,14 +248,15 @@
         const body = byId('accountsBody');
         body.replaceChildren();
         const query = byId('accountSearch').value.trim().toLowerCase();
-        const rows = cache.accounts.filter(item => [item.username, item.email].some(value => String(value || '').toLowerCase().includes(query)));
-        if (!rows.length) { const tr = body.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.className = 'empty'; td.textContent = 'No matching accounts.'; return; }
+        const rows = cache.accounts.filter(item => [item.username, item.accountId, item.email].some(value => String(value || '').toLowerCase().includes(query)));
+        if (!rows.length) { const tr = body.insertRow(); const td = tr.insertCell(); td.colSpan = 7; td.className = 'empty'; td.textContent = 'No matching accounts.'; return; }
         rows.forEach(item => {
             const tr = body.insertRow();
             cell(tr, item.username);
+            cell(tr, item.accountId);
             cell(tr, item.email);
             const status = tr.insertCell();
-            pill(status, item.location?.online ? 'Online' : (item.enabled ? 'Offline' : 'Unverified'), !!item.location?.online, !item.enabled);
+            pill(status, item.location?.online ? 'Online' : 'Offline', !!item.location?.online);
             const role = tr.insertCell();
             pill(role, item.administrator ? 'Administrator' : 'User', !!item.administrator);
             cell(tr, dateText(item.when_account_created));
@@ -358,7 +359,7 @@
         content.replaceChildren();
         const header = document.createElement('div');
         header.className = 'place-detail-header';
-        header.appendChild(placeThumbnail(place.thumbnail, 'place-detail-thumbnail'));
+        header.appendChild(placeThumbnail(place.thumbnail, 'place-thumbnail place-detail-thumbnail'));
         const title = document.createElement('div');
         title.className = 'place-detail-title';
         const name = document.createElement('h3');
@@ -442,7 +443,11 @@
             const adminCount = cache.accounts.filter(account => account.administrator).length;
             const cannotChangeRole = item.accountId === currentAdminId || (item.administrator && adminCount <= 1);
             return [
+                field('Username', 'username', item.username || ''),
                 field('Email address', 'email', item.email || '', 'email'),
+                field('Hero image URL', 'images.hero', item.images?.hero || 'url', 'url'),
+                field('Tiny image URL', 'images.tiny', item.images?.tiny || '', 'url'),
+                field('Thumbnail image URL', 'images.thumbnail', item.images?.thumbnail || '', 'url'),
                 field('New password (optional)', 'password', '', 'password'),
                 field('Administrator privileges', 'administrator', !!item.administrator, 'checkbox', null, cannotChangeRole)
             ];
@@ -657,8 +662,16 @@
                 await createPlace(values);
                 return;
             } else if (type === 'account') {
+                if (values.username !== item.username) {
+                    await request(API + '/account/' + idPath(item.accountId) + '/field/username', { method: 'POST', body: JSON.stringify({ set: values.username }) });
+                }
                 if (values.email !== item.email) {
                     await request(API + '/account/' + idPath(item.accountId) + '/field/email', { method: 'POST', body: JSON.stringify({ set: values.email }) });
+                }
+                for (const [key, fieldName] of [['images.hero', 'images_hero'], ['images.tiny', 'images_tiny'], ['images.thumbnail', 'images_thumbnail']]) {
+                    if (values[key] !== (item.images?.[key.split('.')[1]] || '')) {
+                        await request(API + '/account/' + idPath(item.accountId) + '/field/' + fieldName, { method: 'POST', body: JSON.stringify({ set: values[key] }) });
+                    }
                 }
                 if (values.password) {
                     await request(API + '/account/' + idPath(item.accountId) + '/field/password', { method: 'POST', body: JSON.stringify({ set: values.password }) });
@@ -856,6 +869,17 @@
         editing = null;
         byId('recordSave').classList.remove('hidden');
         byId('recordCancelBottom').textContent = 'Close';
+        byId('recordError').textContent = '';
+    });
+
+    // Give every native admin dialog the same predictable dismissal behavior.
+    document.querySelectorAll('dialog').forEach(dialog => {
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener('cancel', () => {
+            // Keep the browser's native Escape-key dismissal behavior.
+        });
     });
 
     if (token && !currentAdminId) clearSession();
