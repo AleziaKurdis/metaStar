@@ -445,9 +445,6 @@
             return [
                 field('Username', 'username', item.username || ''),
                 field('Email address', 'email', item.email || '', 'email'),
-                field('Hero image URL', 'images.hero', item.images?.hero || '', 'url'),
-                field('Tiny image URL', 'images.tiny', item.images?.tiny || '', 'url'),
-                field('Thumbnail image URL', 'images.thumbnail', item.images?.thumbnail || '', 'url'),
                 field('New password (optional)', 'password', '', 'password'),
                 field('Administrator privileges', 'administrator', !!item.administrator, 'checkbox', null, cannotChangeRole)
             ];
@@ -530,6 +527,8 @@
         byId('recordSave').classList.remove('hidden');
         byId('recordSave').disabled = false;
         byId('recordSave').textContent = type.startsWith('create-') ? 'Create' : 'Save changes';
+        byId('recordCancelBottom').disabled = false;
+        byId('recordCancelBottom').textContent = 'Cancel';
         byId('recordCancelBottom').textContent = 'Cancel';
         byId('recordDialog').showModal();
     }
@@ -667,11 +666,6 @@
                 }
                 if (values.email !== item.email) {
                     await request(API + '/account/' + idPath(item.accountId) + '/field/email', { method: 'POST', body: JSON.stringify({ set: values.email }) });
-                }
-                for (const [key, fieldName] of [['images.hero', 'images_hero'], ['images.tiny', 'images_tiny'], ['images.thumbnail', 'images_thumbnail']]) {
-                    if (values[key] !== (item.images?.[key.split('.')[1]] || '')) {
-                        await request(API + '/account/' + idPath(item.accountId) + '/field/' + fieldName, { method: 'POST', body: JSON.stringify({ set: values[key] }) });
-                    }
                 }
                 if (values.password) {
                     await request(API + '/account/' + idPath(item.accountId) + '/field/password', { method: 'POST', body: JSON.stringify({ set: values.password }) });
@@ -863,8 +857,18 @@
     byId('placeDetailsClose').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('placeDetailsCloseBottom').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('recordForm').addEventListener('submit', saveEditor);
-    byId('recordCancel').addEventListener('click', () => byId('recordDialog').close());
-    byId('recordCancelBottom').addEventListener('click', () => byId('recordDialog').close());
+    function closeRecordDialog(event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const dialog = byId('recordDialog');
+        if (dialog.open) dialog.close();
+    }
+    byId('recordCancel').type = 'button';
+    byId('recordCancelBottom').type = 'button';
+    byId('recordCancel').addEventListener('click', closeRecordDialog);
+    byId('recordCancelBottom').addEventListener('click', closeRecordDialog);
     byId('recordDialog').addEventListener('close', () => {
         editing = null;
         byId('recordSave').classList.remove('hidden');
