@@ -413,7 +413,7 @@
     function setAccountImage(containerId, url, className, emptyLabel) {
         const container = document.getElementById(containerId);
         container.replaceChildren();
-        if (url && /^(https?:|\\/|data:image\\/)/i.test(String(url))) {
+        if (url && /^(https?:|\/|data:image\/)/i.test(String(url))) {
             const image = document.createElement('img');
             image.className = className;
             image.alt = '';
