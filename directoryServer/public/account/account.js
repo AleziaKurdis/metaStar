@@ -199,7 +199,6 @@
     function placePlaceholder(className) {
         const placeholder = document.createElement('div');
         placeholder.className = className + ' place-thumbnail-placeholder';
-        placeholder.textContent = 'No image';
         placeholder.setAttribute('aria-label', 'No thumbnail');
         return placeholder;
     }
@@ -218,8 +217,8 @@
         content.appendChild(header);
         [
             ['Description', place.description || '—'],
-            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : 'No images'],
-            ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : 'No tags found.'],
+            ['Images', Array.isArray(place.images) ? place.images.join('\n') : ''],
+            ['Tags', Array.isArray(place.tags) ? place.tags.join('\n') : ''],
             ['Maturity', place.maturity || 'unrated'],
             ['Address', place.address || place.path || '—']
         ].forEach(([label, value]) => {
@@ -269,6 +268,7 @@
         form.reset();
         document.getElementById('place-editor-dialog').dataset.mode = 'create';
         document.getElementById('place-domain').disabled = false;
+        document.getElementById('place-domain').closest('.place-editor-field').hidden = false;
         document.querySelector('#place-editor-dialog h2').textContent = 'Add Place';
         document.getElementById('place-editor-submit').textContent = 'Create';
         document.getElementById('place-name').disabled = false;
@@ -480,6 +480,8 @@
         const dialog = document.getElementById('place-editor-dialog');
         const form = document.getElementById('place-editor-form');
         form.reset(); dialog.dataset.mode = 'edit';
+        const domainField = document.getElementById('place-domain').closest('.place-editor-field');
+        domainField.hidden = true;
         document.getElementById('place-domain').disabled = true;
         document.querySelector('#place-editor-dialog h2').textContent = 'Edit Place';
         document.getElementById('place-editor-submit').textContent = 'Save';
@@ -487,10 +489,12 @@
         document.getElementById('place-name').disabled = false;
         document.getElementById('place-thumbnail').value = selectedPlace.thumbnail || '';
         document.getElementById('place-description').value = selectedPlace.description || '';
-        document.getElementById('place-images').value = (selectedPlace.images || []).join('\\n');
-        document.getElementById('place-tags').value = (selectedPlace.tags || []).join('\\n');
+        document.getElementById('place-images').value = (selectedPlace.images || []).join('\n');
+        document.getElementById('place-tags').value = (selectedPlace.tags || []).join('\n');
         document.getElementById('place-maturity').value = selectedPlace.maturity || 'unrated';
-        document.getElementById('place-address').value = selectedPlace.address || selectedPlace.path || '/0,0,0/0,0,0,1';
+        const storedAddress = String(selectedPlace.address || selectedPlace.path || '');
+        const pathStart = storedAddress.indexOf('/');
+        document.getElementById('place-address').value = pathStart >= 0 ? storedAddress.slice(pathStart) : '/0,0,0/0,0,0,1';
         document.getElementById('place-details-dialog').close(); dialog.showModal();
     });
     document.getElementById('place-details-close').addEventListener('click', () => document.getElementById('place-details-dialog').close());
