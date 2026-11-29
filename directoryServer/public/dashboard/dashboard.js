@@ -878,7 +878,7 @@
             if (event.target === dialog) dialog.close();
         });
         dialog.addEventListener('cancel', () => {
-            // Keep the browser's native Escape-key dismissal behavior.
+            if (dialog.open) dialog.close();
         });
     });
 
