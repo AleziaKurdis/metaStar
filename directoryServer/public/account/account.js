@@ -534,6 +534,15 @@
         }
     }
 
+    document.querySelectorAll('dialog').forEach(dialog => {
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener('cancel', () => {
+            if (dialog.open) dialog.close();
+        });
+    });
+
     document.getElementById('edit-account').addEventListener('click', openAccountEditor);
     document.getElementById('delete-account').addEventListener('click', deleteOwnAccount);
     document.getElementById('account-editor-form').addEventListener('submit', submitAccountEdit);
