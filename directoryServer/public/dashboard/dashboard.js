@@ -445,7 +445,7 @@
             return [
                 field('Username', 'username', item.username || ''),
                 field('Email address', 'email', item.email || '', 'email'),
-                field('Hero image URL', 'images.hero', item.images?.hero || 'url', 'url'),
+                field('Hero image URL', 'images.hero', item.images?.hero || '', 'url'),
                 field('Tiny image URL', 'images.tiny', item.images?.tiny || '', 'url'),
                 field('Thumbnail image URL', 'images.thumbnail', item.images?.thumbnail || '', 'url'),
                 field('New password (optional)', 'password', '', 'password'),
