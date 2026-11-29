@@ -105,7 +105,8 @@ final class PlaceService
 
     public static function validateDescription(string $description): bool
     {
-        return strlen($description) <= 1024;
+        $length = function_exists('mb_strlen') ? mb_strlen($description, 'UTF-8') : preg_match_all('/./us', $description);
+        return $length !== false && $length <= 1024;
     }
 
     public static function validateUrl(string $url): bool
