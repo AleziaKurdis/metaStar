@@ -113,8 +113,8 @@
 .account-profile-images>div>span,.account-profile-small-images>div>span{color:var(--muted);font-size:10px}
 .account-image-placeholder,.account-hero-placeholder{display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);background:#111719;color:var(--muted);font-size:11px;text-align:center}
 .account-image-placeholder{width:100%;height:100%;min-height:0;border-radius:6px}
-.account-thumbnail-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
-.account-tiny-image{display:block;width:48px;height:48px;object-fit:cover;border-radius:6px}
+.account-thumbnail-image{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;border-radius:6px}
+.account-tiny-image{display:block;width:48px;height:48px;aspect-ratio:1/1;object-fit:contain;border-radius:6px}
 .account-hero-placeholder{width:100%;aspect-ratio:4.05/1;border-radius:6px}
 .account-hero-image{display:block;width:100%;aspect-ratio:4.05/1;object-fit:cover;border-radius:6px}
 .account-image-empty{padding:8px}
