@@ -232,7 +232,6 @@
         const placeholder = document.createElement('div');
         placeholder.className = className + ' place-thumbnail-placeholder';
         placeholder.setAttribute('aria-label', 'No thumbnail');
-        placeholder.textContent = 'No image';
         return placeholder;
     }
 
@@ -463,8 +462,8 @@
             field('Display name', 'displayName', item.displayName || item.name || ''),
             field('Thumbnail URL', 'thumbnail', item.thumbnail || ''),
             field('Description', 'description', item.description || '', 'textarea'),
-            field('Images (one URL per line)', 'images', (item.images || []).join('\\n'), 'textarea'),
-            field('Tags (one per line)', 'tags', (item.tags || []).join('\\n'), 'textarea'),
+            field('Images (one URL per line)', 'images', (item.images || []).join('\n'), 'textarea'),
+            field('Tags (one per line)', 'tags', (item.tags || []).join('\n'), 'textarea'),
             field('Visibility', 'visibility', item.visibility || 'open', 'select', ['open', 'friends', 'connections', 'private']),
             field('Maturity', 'maturity', item.maturity || 'unrated', 'select', ['unrated', 'everyone', 'teen', 'mature', 'adult']),
             field('Virtual path', 'path', item.path || '/0,0,0/0,0,0,1')
