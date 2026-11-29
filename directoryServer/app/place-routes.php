@@ -81,6 +81,16 @@ $router->add('POST', '/api/v1/places/current', static function (array $params, J
         $changes['currentInfo'] = $body['current_info'];
     }
     $changes['currentLastUpdateTime'] = gmdate('c');
+    foreach (['tags', 'images'] as $field) {
+        if (!array_key_exists($field, $input)) continue;
+        if (!PlaceService::validateStringArray($input[$field])) Http::failure($field . ' must be an array of strings');
+        if ($field === 'images') foreach ($input[$field] as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
+        $changes[$field] = array_values($input[$field]);
+    }
+    if (array_key_exists('maturity', $input)) {
+        if (!is_string($input['maturity']) || !in_array($input['maturity'], ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
+        $changes['maturity'] = $input['maturity'];
+    }
     $updated = $store->update('places', $place['id'], $changes) ?? $place;
     Http::success();
 });
@@ -145,6 +155,12 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     if (!PlaceService::validateName($name, (int)($config['max_name_length'] ?? 32))) Http::failure('Invalid place name');
     if (isset($input['displayName']) && !is_string($input['displayName'])) Http::failure('displayName must be a string');
     if (isset($input['description']) && !is_string($input['description'])) Http::failure('description must be a string');
+    if (!PlaceService::validateDescription((string)($input['description'] ?? ''))) Http::failure('description must not exceed 1024 characters');
+    if (isset($input['thumbnail']) && (!is_string($input['thumbnail']) || !PlaceService::validateUrl($input['thumbnail']))) Http::failure('thumbnail must be a valid HTTP(S) URL');
+    if (isset($input['images']) && !PlaceService::validateStringArray($input['images'])) Http::failure('images must be an array of strings');
+    if (isset($input['images'])) foreach ($input['images'] as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
+    if (isset($input['tags']) && !PlaceService::validateStringArray($input['tags'])) Http::failure('tags must be an array of strings');
+    if (isset($input['maturity']) && !in_array($input['maturity'], ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
     if (!PlaceService::validateAddress($address)) Http::failure('Invalid place address');
     $domain = $store->first('domains', static fn(array $d): bool => ($d['id'] ?? '') === $domainId);
     if (!$domain) Http::failure('Domain not found', 404);
@@ -156,8 +172,8 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     $place = [
         'id' => JsonStore::uuid(), 'name' => $name, 'displayName' => (string)($input['displayName'] ?? $name),
         'description' => (string)($input['description'] ?? ''), 'visibility' => 'open',
-        'maturity' => $domain['maturity'] ?? 'unrated', 'tags' => [], 'domainId' => $domainId,
-        'managers' => [$account['username'] ?? ''], 'path' => $address, 'thumbnail' => null, 'images' => [],
+        'maturity' => (string)($input['maturity'] ?? 'unrated'), 'tags' => array_values($input['tags'] ?? []), 'domainId' => $domainId,
+        'managers' => [$account['username'] ?? ''], 'path' => $address, 'thumbnail' => ($input['thumbnail'] ?? '') !== '' ? $input['thumbnail'] : null, 'images' => array_values($input['images'] ?? []),
         'currentAttendance' => 0, 'currentImages' => [], 'currentInfo' => '', 'currentLastUpdateTime' => null,
         'currentAPIKeyTokenId' => $token['id'], 'iPAddrOfFirstContact' => $_SERVER['REMOTE_ADDR'] ?? null,
         'whenCreated' => $now, 'lastActivity' => null, 'sponsorAccountId' => $domain['sponsorAccountId'] ?? $account['id']
@@ -281,6 +297,9 @@ $router->add('POST', '/api/v1/places/{placeId}/field/{fieldname}', static functi
     }
     if ($field === 'visibility' && !in_array($value, ['open', 'friends', 'connections', 'private'], true)) Http::failure('Invalid visibility value');
     if ($field === 'maturity' && !in_array($value, ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
+    if ($field === 'description' && !PlaceService::validateDescription($value)) Http::failure('description must not exceed 1024 characters');
+    if ($field === 'thumbnail' && !PlaceService::validateUrl($value)) Http::failure('thumbnail must be a valid HTTP(S) URL');
+    if ($field === 'images') foreach ($value as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
     if (in_array($field, ['address', 'path'], true) && !preg_match('~^/[^\s]*$~', $value)) Http::failure('Invalid place address');
     $store->update('places', $place['id'], [$map[$field] => $value]);
     Http::success();
