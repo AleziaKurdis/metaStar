@@ -56,8 +56,25 @@
                 <input id="place-name" name="name" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.-]*" title="Start with a letter. Use only letters, numbers, +, -, _ and . (maximum 32 characters)." autocomplete="off">
                 <small>Up to 32 characters. Start with a letter; allowed characters are letters, numbers, +, - , _ and .</small>
             </label>
+            <label class="place-editor-field">Thumbnail [URL]
+                <input id="place-thumbnail" name="thumbnail" type="url" placeholder="https://example.com/thumbnail.jpg">
+            </label>
             <label class="place-editor-field">Description*
-                <textarea id="place-description" name="description" required rows="4"></textarea>
+                <textarea id="place-description" name="description" required maxlength="1024" rows="4"></textarea>
+                <small>Maximum 1024 characters.</small>
+            </label>
+            <label class="place-editor-field">Images [one URL per line]
+                <textarea id="place-images" name="images" rows="3" placeholder="https://example.com/image.jpg"></textarea>
+                <small>Enter one HTTP(S) image URL per line.</small>
+            </label>
+            <label class="place-editor-field">Tags [one per line]
+                <textarea id="place-tags" name="tags" rows="3" placeholder="exploration"></textarea>
+                <small>Enter one tag per line.</small>
+            </label>
+            <label class="place-editor-field">Maturity
+                <select id="place-maturity" name="maturity">
+                    <option value="unrated" selected>unrated</option><option value="everyone">everyone</option><option value="teen">teen</option><option value="mature">mature</option><option value="adult">adult</option>
+                </select>
             </label>
             <label class="place-editor-field">Location &amp; Orientation*
                 <input id="place-address" name="address" type="text" required value="/0,0,0/0,0,0,1" pattern="/-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?/-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?,-?[0-9]+(\\.[0-9]*)?" title="Use /x,y,z/x,y,z,w with signed decimal numbers.">
@@ -75,7 +92,7 @@
     <dialog id="place-details-dialog" class="domain-details-dialog place-details-dialog">
         <div class="domain-details-dialog-heading"><h2 id="place-details-title">Place details</h2><button type="button" id="place-details-close" aria-label="Close">×</button></div>
         <div id="place-details-fields" class="place-details-panel"></div>
-        <div class="domain-details-dialog-actions"><button type="button" id="place-details-edit" disabled title="Place editing will be added in the next update">Edit</button><button type="button" id="place-details-close-bottom">Close</button></div>
+        <div class="domain-details-dialog-actions"><button type="button" id="place-details-edit">Edit</button><button type="button" id="place-details-close-bottom">Close</button></div>
     </dialog>
     <dialog id="domain-details-dialog" class="domain-details-dialog">
         <div class="domain-details-dialog-heading"><h2 id="domain-details-title">Domain details</h2><button type="button" id="domain-details-close" aria-label="Close">×</button></div>
