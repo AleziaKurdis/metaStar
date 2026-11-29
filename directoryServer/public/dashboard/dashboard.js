@@ -529,7 +529,6 @@
         byId('recordSave').textContent = type.startsWith('create-') ? 'Create' : 'Save changes';
         byId('recordCancelBottom').disabled = false;
         byId('recordCancelBottom').textContent = 'Cancel';
-        byId('recordCancelBottom').textContent = 'Cancel';
         byId('recordDialog').showModal();
     }
 
