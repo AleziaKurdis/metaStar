@@ -275,7 +275,6 @@
         document.querySelector('#place-editor-dialog h2').textContent = 'Add Place';
         document.getElementById('place-editor-submit').textContent = 'Create';
         document.getElementById('place-name').disabled = false;
-        document.getElementById('place-editor-submit').textContent = 'Create';
         message.textContent = '';
         message.hidden = true;
         select.replaceChildren();
