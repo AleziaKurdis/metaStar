@@ -80,3 +80,6 @@
 .place-list-details{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}.place-list-details dt{margin-bottom:3px;color:var(--muted);font-size:10px}.place-list-details dd{margin:0;font-size:12px;overflow-wrap:anywhere}.place-list-actions{grid-column:3;grid-row:1 / span 2}.domain-details-dialog-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}.place-editor-field textarea{resize:vertical}@media(max-width:560px){.place-list-details{grid-template-columns:1fr;gap:6px}}
 
 .place-thumbnail-placeholder{display:grid;place-items:center;width:48px;height:48px;border:1px dashed var(--line);border-radius:6px;background:#151d21;color:var(--muted);font-size:9px;text-align:center}.place-detail-thumbnail.place-thumbnail-placeholder{width:52px;height:52px;border-radius:50%}
+
+/* Ensure hidden editor fields stay hidden despite the field's grid display rule. */
+.place-editor-field[hidden]{display:none!important}
