@@ -155,6 +155,7 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     if (!PlaceService::validateName($name, (int)($config['max_name_length'] ?? 32))) Http::failure('Invalid place name');
     if (isset($input['displayName']) && !is_string($input['displayName'])) Http::failure('displayName must be a string');
     if (isset($input['description']) && !is_string($input['description'])) Http::failure('description must be a string');
+    if (trim((string)($input['description'] ?? '')) === '') Http::failure('description is required');
     if (!PlaceService::validateDescription((string)($input['description'] ?? ''))) Http::failure('description must not exceed 1024 characters');
     if (isset($input['thumbnail']) && (!is_string($input['thumbnail']) || !PlaceService::validateUrl($input['thumbnail']))) Http::failure('thumbnail must be a valid HTTP(S) URL');
     if (isset($input['images']) && !PlaceService::validateStringArray($input['images'])) Http::failure('images must be an array of strings');
@@ -297,6 +298,7 @@ $router->add('POST', '/api/v1/places/{placeId}/field/{fieldname}', static functi
     }
     if ($field === 'visibility' && !in_array($value, ['open', 'friends', 'connections', 'private'], true)) Http::failure('Invalid visibility value');
     if ($field === 'maturity' && !in_array($value, ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
+    if ($field === 'description' && trim($value) === '') Http::failure('description is required');
     if ($field === 'description' && !PlaceService::validateDescription($value)) Http::failure('description must not exceed 1024 characters');
     if ($field === 'thumbnail' && !PlaceService::validateUrl($value)) Http::failure('thumbnail must be a valid HTTP(S) URL');
     if ($field === 'images') foreach ($value as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
