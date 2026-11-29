@@ -20,9 +20,25 @@
             <p>Manage your account, domains and places.</p>
         </section>
         <div id="status" class="status" role="status" aria-live="polite">Loading your account…</div>
-        <section class="panel">
-            <div class="panel-heading"><div><h2>Account information</h2><p>Your directory-server account</p></div></div>
-            <dl class="details"><div><dt>Username</dt><dd id="account-username">—</dd></div><div><dt>Account ID</dt><dd id="account-id">—</dd></div></dl>
+        <section class="panel account-profile-panel">
+            <div class="panel-heading">
+                <div><h2>Account information</h2><p>Your directory-server account</p></div>
+                <div class="account-profile-actions"><button id="edit-account" type="button">Edit Account</button><button id="delete-account" class="danger-button" type="button">Delete</button></div>
+            </div>
+            <dl class="details account-details">
+                <div><dt>Account ID</dt><dd id="account-id">—</dd></div>
+                <div><dt>Username</dt><dd id="account-username">—</dd></div>
+                <div><dt>Email</dt><dd id="account-email">—</dd></div>
+                <div><dt>Online</dt><dd id="account-online">—</dd></div>
+                <div><dt>Created</dt><dd id="account-created">—</dd></div>
+            </dl>
+            <div id="account-images" class="account-profile-images" aria-label="Profile images">
+                <div class="account-profile-small-images">
+                    <div><span>Thumbnail</span><div id="account-thumbnail" class="account-image-placeholder">No thumbnail</div></div>
+                    <div><span>Tiny</span><div id="account-tiny" class="account-image-placeholder">No tiny image</div></div>
+                </div>
+                <div class="account-profile-hero"><span>Hero image</span><div id="account-hero" class="account-hero-placeholder">No hero image</div></div>
+            </div>
         </section>
         <section class="panel">
             <div class="panel-heading"><div><h2>My domains</h2><p>Domains registered automatically by your domain servers</p></div><button id="refresh-domains" class="secondary-button" type="button">Refresh</button></div>
@@ -57,6 +73,28 @@
         <p class="admin-link" id="admin-link" hidden><a href="../dashboard/">Open server administration</a></p>
         <footer>MetaStar Directory Server · Account dashboard</footer>
     </main>
+    <dialog id="account-editor-dialog" class="domain-details-dialog account-editor-dialog">
+        <form id="account-editor-form">
+            <div class="domain-details-dialog-heading"><h2>Edit Account</h2><button type="button" id="account-editor-close" aria-label="Close">×</button></div>
+            <label class="place-editor-field">Username
+                <input id="account-edit-username" name="username" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.-]*" autocomplete="username">
+            </label>
+            <label class="place-editor-field">Email
+                <input id="account-edit-email" name="email" type="email" required autocomplete="email">
+            </label>
+            <label class="place-editor-field">Hero image URL
+                <input id="account-edit-hero" name="hero" type="url" placeholder="https://example.com/hero.jpg">
+            </label>
+            <label class="place-editor-field">Tiny image URL
+                <input id="account-edit-tiny" name="tiny" type="url" placeholder="https://example.com/tiny.jpg">
+            </label>
+            <label class="place-editor-field">Thumbnail image URL
+                <input id="account-edit-thumbnail" name="thumbnail" type="url" placeholder="https://example.com/thumbnail.jpg">
+            </label>
+            <p id="account-editor-message" class="inline-message" role="alert" hidden></p>
+            <div class="domain-details-dialog-actions"><button type="button" class="secondary-button" id="account-editor-cancel">Cancel</button><button type="submit" class="secondary-button" id="account-editor-save">Save changes</button></div>
+        </form>
+    </dialog>
     <dialog id="place-editor-dialog" class="domain-details-dialog place-editor-dialog">
         <form id="place-editor-form">
             <div class="domain-details-dialog-heading"><h2>Add Place</h2><button type="button" id="place-editor-cancel" aria-label="Close">×</button></div>
