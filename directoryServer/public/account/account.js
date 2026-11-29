@@ -369,34 +369,43 @@
     async function loadPlaces() {
         const data = await request('../api/v1/user/places');
         const container = document.getElementById('places');
-        container.textContent = '';
+        const footer = document.getElementById('places-footer');
+        container.replaceChildren();
         const places = Array.isArray(data.places) ? data.places : [];
         if (!places.length) {
-            container.appendChild(makeText('p', 'muted', 'You do not have any places associated with your account yet.'));
+            const row = document.createElement('tr');
+            const cell = makeText('td', 'account-table-empty', 'You do not have any places associated with your account yet.');
+            cell.colSpan = 5;
+            row.appendChild(cell);
+            container.appendChild(row);
+            footer.textContent = '0 places';
             return;
         }
         places.forEach((place) => {
-            const item = document.createElement('article');
-            item.className = 'place place-list-item';
-            item.appendChild(placeThumbnail(place.thumbnail));
-            const details = document.createElement('dl');
-            details.className = 'place-list-details';
-            [['Place Name', place.displayName || place.name || 'Unnamed place'], ['Maturity', place.maturity || 'unrated'], ['Domain', place.domain?.name || '—']].forEach(([label, value]) => {
-                const row = document.createElement('div'); row.append(makeText('dt', '', label), makeText('dd', '', value)); details.appendChild(row);
-            });
+            const row = document.createElement('tr');
+            const thumbnail = document.createElement('td');
+            thumbnail.appendChild(placeThumbnail(place.thumbnail));
+            row.appendChild(thumbnail);
+
+            const nameCell = document.createElement('td');
             const name = makeText('button', 'place-name-button', place.displayName || place.name || 'Unnamed place');
             name.type = 'button';
             name.addEventListener('click', () => openPlaceDetails(place));
-            item.appendChild(name);
-            item.appendChild(details);
-            const actions = makeText('div', 'place-list-actions', '');
+            nameCell.appendChild(name);
+            row.appendChild(nameCell);
+
+            row.appendChild(makeText('td', '', place.maturity || 'unrated'));
+            row.appendChild(makeText('td', '', place.domain?.name || '—'));
+
+            const actions = makeText('td', 'account-actions-cell', '');
             const remove = makeText('button', 'danger-button', 'Delete');
             remove.type = 'button';
             remove.addEventListener('click', () => deletePlace(place));
             actions.appendChild(remove);
-            item.appendChild(actions);
-            container.appendChild(item);
+            row.appendChild(actions);
+            container.appendChild(row);
         });
+        footer.textContent = places.length.toLocaleString() + (places.length === 1 ? ' place' : ' places');
     }
 
     async function load() {
