@@ -357,7 +357,7 @@
             message.textContent = error.message;
             message.hidden = false;
             message.className = 'inline-message error';
-        }        } finally {
+        } finally {
             button.disabled = false;
             button.textContent = 'Create';
         }
