@@ -191,7 +191,7 @@ $router->add('POST', '/api/v1/domains', static function (array $params, JsonStor
     $placeToken = $auth->createToken($account, ['place'], -1);
     $place = [
         'id' => JsonStore::uuid(), 'name' => $placeName, 'displayName' => $placeName,
-        'description' => 'A place in ' . $name, 'visibility' => 'open', 'maturity' => $domain['maturity'],
+        'description' => 'A place in ' . $placeName, 'visibility' => 'open', 'maturity' => 'unrated',
         'tags' => [], 'domainId' => $domain['id'], 'managers' => [$account['username']],
         'path' => '/0,0,0/0,0,0,1', 'thumbnail' => null, 'images' => [], 'currentAttendance' => 0,
         'currentImages' => [], 'currentInfo' => '', 'currentLastUpdateTime' => null,
