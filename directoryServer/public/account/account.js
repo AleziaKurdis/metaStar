@@ -189,11 +189,19 @@
         image.loading = 'lazy';
         if (value && /^(https?:|\/|data:image\/)/i.test(String(value))) {
             image.src = String(value);
-            image.addEventListener('error', () => { image.hidden = true; });
+            image.addEventListener('error', () => { image.replaceWith(placePlaceholder(className)); });
         } else {
-            image.hidden = true;
+            return placePlaceholder(className);
         }
         return image;
+    }
+
+    function placePlaceholder(className) {
+        const placeholder = document.createElement('div');
+        placeholder.className = className + ' place-thumbnail-placeholder';
+        placeholder.textContent = 'No image';
+        placeholder.setAttribute('aria-label', 'No thumbnail');
+        return placeholder;
     }
 
     function openPlaceDetails(place) {
@@ -210,6 +218,7 @@
         content.appendChild(header);
         [
             ['Description', place.description || '—'],
+            ['Images', Array.isArray(place.images) && place.images.length ? place.images.join(', ') : 'No images'],
             ['Tags', Array.isArray(place.tags) && place.tags.length ? place.tags.join(', ') : 'No tags found.'],
             ['Maturity', place.maturity || 'unrated'],
             ['Address', place.address || place.path || '—']
