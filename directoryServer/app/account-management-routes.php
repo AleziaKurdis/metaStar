@@ -80,6 +80,7 @@ $router->add('POST', '/api/v1/account/{accountId}', static function (array $para
     $body = Http::body();
     $values = $body['accounts'] ?? null;
     if (!is_array($values)) Http::failure('Badly formatted account update');
+    if (array_key_exists('username', $values)) AccountManagement::setField($store, $viewer, $target, 'username', $values['username'], $config);
     if (array_key_exists('email', $values)) AccountManagement::setField($store, $viewer, $target, 'email', $values['email'], $config);
     if (array_key_exists('public_key', $values)) {
         $target = AccountManagement::findAccount($store, (string)$target['id']) ?? $target;
@@ -98,12 +99,11 @@ $router->add('POST', '/api/v1/account/{accountId}', static function (array $para
 
 $router->add('DELETE', '/api/v1/account/{accountId}', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     $viewer = $auth->currentAccount();
-    if (!$viewer || !AccountManagement::isAdmin($viewer)) Http::failure('Not an administrator');
+    if (!$viewer) Http::failure('Not logged in');
     $target = AccountManagement::findAccount($store, (string)$params['accountId']);
     if (!$target) Http::failure('Target account does not exist');
-    if (($viewer['id'] ?? '') === ($target['id'] ?? '')) {
-        Http::failure('You cannot delete the administrator account currently in use', 409);
-    }
+    $isOwner = ($viewer['id'] ?? '') === ($target['id'] ?? '');
+    if (!$isOwner && !AccountManagement::isAdmin($viewer)) Http::failure('Not authorized to delete this account');
     if (AccountManagement::isAdmin($target)) {
         $administratorCount = count(array_filter($store->all('accounts'), static fn(array $account): bool => AccountManagement::isAdmin($account)));
         if ($administratorCount <= 1) Http::failure('The last administrator account cannot be deleted', 409);
