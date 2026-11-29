@@ -856,18 +856,8 @@
     byId('placeDetailsClose').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('placeDetailsCloseBottom').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('recordForm').addEventListener('submit', saveEditor);
-    function closeRecordDialog(event) {
-        if (event) {
-            event.preventDefault();
-            event.stopPropagation();
-        }
-        const dialog = byId('recordDialog');
-        if (dialog.open) dialog.close();
-    }
-    byId('recordCancel').type = 'button';
-    byId('recordCancelBottom').type = 'button';
-    byId('recordCancel').addEventListener('click', closeRecordDialog);
-    byId('recordCancelBottom').addEventListener('click', closeRecordDialog);
+    // The record dialog's close buttons submit a separate method="dialog" form.
+    // This keeps dismissal native and independent of the editor form's submit handler.
     byId('recordDialog').addEventListener('close', () => {
         editing = null;
         byId('recordSave').classList.remove('hidden');
