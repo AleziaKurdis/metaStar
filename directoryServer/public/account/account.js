@@ -470,7 +470,7 @@
         document.querySelector('#place-editor-dialog h2').textContent = 'Edit Place';
         document.getElementById('place-editor-submit').textContent = 'Save';
         document.getElementById('place-name').value = selectedPlace.name || '';
-        document.getElementById('place-name').disabled = true;
+        document.getElementById('place-name').disabled = false;
         document.getElementById('place-thumbnail').value = selectedPlace.thumbnail || '';
         document.getElementById('place-description').value = selectedPlace.description || '';
         document.getElementById('place-images').value = (selectedPlace.images || []).join('\\n');
