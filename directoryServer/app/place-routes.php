@@ -84,7 +84,7 @@ $router->add('POST', '/api/v1/places/current', static function (array $params, J
     foreach (['tags', 'images'] as $field) {
         if (!array_key_exists($field, $input)) continue;
         if (!PlaceService::validateStringArray($input[$field])) Http::failure($field . ' must be an array of strings');
-        if ($field === 'images') foreach ($input[$field] as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
+        if ($field === 'images') foreach ($input[$field] as $image) if ($image === '' || !PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
         $changes[$field] = array_values($input[$field]);
     }
     if (array_key_exists('maturity', $input)) {
@@ -158,7 +158,7 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     if (!PlaceService::validateDescription((string)($input['description'] ?? ''))) Http::failure('description must not exceed 1024 characters');
     if (isset($input['thumbnail']) && (!is_string($input['thumbnail']) || !PlaceService::validateUrl($input['thumbnail']))) Http::failure('thumbnail must be a valid HTTP(S) URL');
     if (isset($input['images']) && !PlaceService::validateStringArray($input['images'])) Http::failure('images must be an array of strings');
-    if (isset($input['images'])) foreach ($input['images'] as $image) if (!PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
+    if (isset($input['images'])) foreach ($input['images'] as $image) if ($image === '' || !PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
     if (isset($input['tags']) && !PlaceService::validateStringArray($input['tags'])) Http::failure('tags must be an array of strings');
     if (isset($input['maturity']) && !in_array($input['maturity'], ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
     if (!PlaceService::validateAddress($address)) Http::failure('Invalid place address');
