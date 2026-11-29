@@ -331,19 +331,33 @@
         button.textContent = 'Creating…';
         message.hidden = true;
         try {
-            await request('../api/v1/user/places', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ place: { name, description, address, domainId } })
-            });
-            document.getElementById('place-editor-dialog').close();
-            await loadPlaces();
-            setStatus('Place created successfully.', 'success');
+            const dialog = document.getElementById('place-editor-dialog');
+            if (dialog.dataset.mode === 'edit' && selectedPlace) {
+                const id = encodeURIComponent(selectedPlace.id || selectedPlace.placeId);
+                const changes = { name, description, thumbnail, images, tags, maturity, path: address };
+                for (const [field, value] of Object.entries(changes)) {
+                    await request('../api/v1/places/' + id + '/field/' + field, {
+                        method: 'POST', body: JSON.stringify({ set: value })
+                    });
+                }
+                dialog.close();
+                await loadPlaces();
+                setStatus('Place updated successfully.');
+            } else {
+                await request('../api/v1/user/places', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ place: { name, description, address, domainId, thumbnail, images, tags, maturity } })
+                });
+                dialog.close();
+                await loadPlaces();
+                setStatus('Place created successfully.');
+            }
         } catch (error) {
             message.textContent = error.message;
             message.hidden = false;
             message.className = 'inline-message error';
-        } finally {
+        }        } finally {
             button.disabled = false;
             button.textContent = 'Create';
         }
