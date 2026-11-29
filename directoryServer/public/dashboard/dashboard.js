@@ -499,7 +499,7 @@
         }
         input.name = definition.key;
         input.dataset.field = definition.key;
-        if (['email', 'name', 'label', 'address', 'domainId'].includes(definition.key)) input.required = true;
+        if (['email', 'name', 'label', 'address', 'domainId'].includes(definition.key) || (definition.key === 'description' && (editing?.type === 'create-place' || editing?.type === 'place'))) input.required = true;
         if (definition.type === 'number') { input.min = '0'; if (definition.key === 'network_port') { input.min = '1'; input.max = '65535'; } }
         input.disabled = !!definition.disabled;
         wrapper.appendChild(input);
