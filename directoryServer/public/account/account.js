@@ -316,11 +316,11 @@
         const address = document.getElementById('place-address').value.trim();
         const domainId = document.getElementById('place-domain').value;
         const thumbnail = document.getElementById('place-thumbnail').value.trim();
-        const images = document.getElementById('place-images').value.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
-        const tags = document.getElementById('place-tags').value.split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+        const images = document.getElementById('place-images').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+        const tags = document.getElementById('place-tags').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
         const maturity = document.getElementById('place-maturity').value;
-        if (thumbnail && !/^https?:\\/\\//i.test(thumbnail)) { showInline('place-editor-message', 'Thumbnail must be an HTTP(S) URL.', 'error'); return; }
-        if (images.some(value => !/^https?:\\/\\//i.test(value))) { showInline('place-editor-message', 'Every image must be an HTTP(S) URL.', 'error'); return; }
+        if (thumbnail && !/^https?:\/\//i.test(thumbnail)) { showInline('place-editor-message', 'Thumbnail must be an HTTP(S) URL.', 'error'); return; }
+        if (images.some(value => !/^https?:\/\//i.test(value))) { showInline('place-editor-message', 'Every image must be an HTTP(S) URL.', 'error'); return; }
         if (!description) {
             descriptionField.setCustomValidity('Description is required.');
             descriptionField.reportValidity();
