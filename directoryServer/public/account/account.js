@@ -493,8 +493,11 @@
         document.getElementById('place-tags').value = (selectedPlace.tags || []).join('\n');
         document.getElementById('place-maturity').value = selectedPlace.maturity || 'unrated';
         const storedAddress = String(selectedPlace.address || selectedPlace.path || '');
-        const pathStart = storedAddress.indexOf('/');
-        document.getElementById('place-address').value = pathStart >= 0 ? storedAddress.slice(pathStart) : '/0,0,0/0,0,0,1';
+        const addressStart = storedAddress.indexOf('://');
+        const pathStart = storedAddress.indexOf('/', addressStart >= 0 ? addressStart + 3 : 0);
+        document.getElementById('place-address').value = storedAddress.startsWith('/')
+            ? storedAddress
+            : (pathStart >= 0 ? storedAddress.slice(pathStart) : '/0,0,0/0,0,0,1');
         document.getElementById('place-details-dialog').close(); dialog.showModal();
     });
     document.getElementById('place-details-close').addEventListener('click', () => document.getElementById('place-details-dialog').close());
