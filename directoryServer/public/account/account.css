@@ -108,7 +108,7 @@
 .account-profile-actions .danger-button{padding:8px 12px}
 .account-details{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:22px}
 .account-profile-images{display:grid;grid-template-columns:144px minmax(0,1fr);gap:18px;align-items:stretch}
-.account-profile-small-images{display:grid;grid-template-rows:144px 48px;gap:12px;align-content:start}
+.account-profile-small-images{display:grid;grid-template-rows:162px 66px;gap:12px;align-content:start}
 .account-profile-small-images>div,.account-profile-hero{display:grid;gap:6px;min-width:0}
 .account-profile-images>div>span,.account-profile-small-images>div>span{color:var(--muted);font-size:10px}
 .account-image-placeholder,.account-hero-placeholder{display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);background:#111719;color:var(--muted);font-size:11px;text-align:center}
@@ -119,5 +119,5 @@
 .account-hero-image{display:block;width:100%;aspect-ratio:4.05/1;object-fit:cover;border-radius:6px}
 .account-image-empty{padding:8px}
 .account-editor-dialog{width:min(540px,calc(100% - 32px));max-height:min(88vh,820px);overflow:auto}
-@media(max-width:620px){.account-profile-images{grid-template-columns:100px minmax(0,1fr);gap:12px}.account-profile-small-images{grid-template-rows:100px 42px}.account-tiny-image{width:42px;height:42px}.account-details{grid-template-columns:1fr}}
-@media(max-width:420px){.account-profile-images{grid-template-columns:76px minmax(0,1fr)}.account-profile-small-images{grid-template-rows:76px 38px}.account-tiny-image{width:38px;height:38px}.account-profile-actions{flex-direction:column}}
+@media(max-width:620px){.account-profile-images{grid-template-columns:100px minmax(0,1fr);gap:12px}.account-profile-small-images{grid-template-rows:116px 58px}.account-thumbnail-image{width:100px;height:100px}.account-tiny-image{width:42px;height:42px}.account-details{grid-template-columns:1fr}}
+@media(max-width:420px){.account-profile-images{grid-template-columns:76px minmax(0,1fr)}.account-profile-small-images{grid-template-rows:92px 54px}.account-thumbnail-image{width:76px;height:76px}.account-tiny-image{width:38px;height:38px}.account-profile-actions{flex-direction:column}}

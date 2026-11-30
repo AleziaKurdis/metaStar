@@ -94,11 +94,12 @@
         </main>
     </div>
     <dialog id="recordDialog" class="record-dialog">
+        <form id="recordCloseForm" method="dialog" hidden></form>
         <form id="recordForm">
-            <div class="dialog-heading"><h2 id="recordTitle">Edit record</h2><button type="button" class="dialog-close" id="recordCancel" aria-label="Close">×</button></div>
+            <div class="dialog-heading"><h2 id="recordTitle">Edit record</h2><button type="submit" form="recordCloseForm" class="dialog-close" id="recordCancel" aria-label="Close">×</button></div>
             <div id="recordFields" class="dialog-fields"></div>
             <p id="recordError" class="dialog-error" role="alert"></p>
-            <div class="dialog-actions"><button type="button" class="secondary-button" id="recordCancelBottom">Close</button><button type="submit" class="secondary-button" id="recordSave">Save changes</button></div>
+            <div class="dialog-actions"><button type="submit" form="recordCloseForm" class="secondary-button" id="recordCancelBottom">Close</button><button type="submit" class="secondary-button" id="recordSave">Save changes</button></div>
         </form>
     </dialog>
     <dialog id="domainDetailsDialog" class="record-dialog domain-details-dialog">
