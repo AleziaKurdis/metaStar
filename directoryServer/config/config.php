@@ -45,6 +45,10 @@ $defaults = [
     'owner_token_expire_hours' => 168,
     'max_name_length' => 32,
     'minimum_password_length' => 1,
+    // Password-grant login throttling, scoped to the client IP and normalized login.
+    'login_rate_limit_attempts' => 8,
+    'login_rate_limit_window_seconds' => 900,
+    'login_rate_limit_lockout_seconds' => 900,
     'base_admin_account' => '',
     // Set to a random secret of at least 32 characters for one-time first-admin setup.
     'initial_admin_setup_key' => '',
