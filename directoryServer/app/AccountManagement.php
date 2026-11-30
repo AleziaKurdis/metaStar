@@ -202,6 +202,14 @@ final class AccountManagement
             Http::failure('Unknown or non-editable field');
         }
         if ($changes) $store->update('accounts', (string)$target['id'], $changes);
+        if ($field === 'password') {
+            // A password change invalidates every existing session and API credential.
+            foreach ($store->all('tokens') as $token) {
+                if (($token['accountId'] ?? '') === (string)$target['id']) {
+                    $store->delete('tokens', (string)$token['id']);
+                }
+            }
+        }
     }
 
     private static function replaceUsernameReferences(JsonStore $store, string $oldName, string $newName): void
