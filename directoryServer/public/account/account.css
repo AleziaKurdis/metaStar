@@ -131,3 +131,23 @@
 .account-profile-hero{grid-template-rows:auto auto}
 @media(max-width:620px){.account-profile-small-images>div:nth-child(2) .account-image-placeholder{width:42px;height:42px}}
 @media(max-width:420px){.account-profile-small-images>div:nth-child(2) .account-image-placeholder{width:38px;height:38px}}
+
+
+/* Collapsible account dashboard sections */
+.account-section{padding:0;overflow:hidden}
+.account-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:20px 22px;cursor:pointer;list-style:none}
+.account-section-heading::-webkit-details-marker{display:none}
+.account-section-heading::marker{content:""}
+.account-section-heading:after{content:"";flex:0 0 9px;width:9px;height:9px;margin-left:auto;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .16s ease}
+.account-section:not([open]) .account-section-heading:after{transform:rotate(-45deg)}
+.account-section-heading:hover h2{color:var(--accent)}
+.account-section-content{padding:0 22px 22px}
+.account-section-content>.account-profile-actions{margin-bottom:18px}
+.account-section-content>.account-details{margin-bottom:22px}
+.account-section-toolbar{display:flex;justify-content:flex-end;margin:0 0 12px}
+.account-section-subsection{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.account-section-subheading{margin-bottom:12px}
+.account-section-subheading h3{margin:0 0 5px;font-size:15px}
+.account-section-subheading p{margin:0;color:var(--muted);font-size:12px}
+.account-section .panel-heading{margin-bottom:0}
+@media(max-width:560px){.account-section-heading{padding:17px}.account-section-content{padding:0 17px 17px}}
