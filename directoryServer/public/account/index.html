@@ -77,7 +77,7 @@
         <form id="account-editor-form">
             <div class="domain-details-dialog-heading"><h2>Edit Account</h2><button type="button" id="account-editor-close" aria-label="Close">×</button></div>
             <label class="place-editor-field">Username
-                <input id="account-edit-username" name="username" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.-]*" autocomplete="username">
+                <input id="account-edit-username" name="username" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.\\-]*" autocomplete="username">
             </label>
             <label class="place-editor-field">Email
                 <input id="account-edit-email" name="email" type="email" required autocomplete="email">
@@ -99,7 +99,7 @@
         <form id="place-editor-form">
             <div class="domain-details-dialog-heading"><h2>Add Place</h2><button type="button" id="place-editor-cancel" aria-label="Close">×</button></div>
             <label class="place-editor-field">Place Name*
-                <input id="place-name" name="name" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.-]*" title="Start with a letter. Use only letters, numbers, +, -, _ and . (maximum 32 characters)." autocomplete="off">
+                <input id="place-name" name="name" type="text" required maxlength="32" pattern="[A-Za-z][A-Za-z0-9+_.\\-]*" title="Start with a letter. Use only letters, numbers, +, -, _ and . (maximum 32 characters)." autocomplete="off">
                 <small>Up to 32 characters. Start with a letter; allowed characters are letters, numbers, +, - , _ and .</small>
             </label>
             <label class="place-editor-field">Thumbnail [URL]
