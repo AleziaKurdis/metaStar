@@ -15,14 +15,21 @@ final class LoginRateLimiter
     {
         $directory = rtrim($storagePath, DIRECTORY_SEPARATOR);
         if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
-            return $callback([]);
+            $empty = [];
+            return $callback($empty);
         }
         $lockPath = $directory . DIRECTORY_SEPARATOR . '.login-rate-limit.lock';
         $statePath = $directory . DIRECTORY_SEPARATOR . '.login-rate-limit.json';
         $lock = @fopen($lockPath, 'c');
-        if (!$lock) return $callback([]);
+        if (!$lock) {
+            $empty = [];
+            return $callback($empty);
+        }
         try {
-            if (!flock($lock, LOCK_EX)) return $callback([]);
+            if (!flock($lock, LOCK_EX)) {
+                $empty = [];
+                return $callback($empty);
+            }
             $raw = is_file($statePath) ? @file_get_contents($statePath) : '';
             $state = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
             if (!is_array($state)) $state = [];
