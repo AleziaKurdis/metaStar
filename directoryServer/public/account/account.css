@@ -104,7 +104,7 @@
 /* Account profile and matching Place detail thumbnail treatment. */
 .place-detail-thumbnail{width:48px;height:48px;object-fit:cover;border-radius:6px}
 .place-detail-thumbnail.place-thumbnail-placeholder{width:48px;height:48px;border-radius:6px}
-.account-profile-actions{display:flex;gap:8px;flex-wrap:wrap}
+.account-profile-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .account-profile-actions .danger-button{padding:8px 12px}
 .account-details{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:22px}
 .account-profile-images{display:grid;grid-template-columns:144px minmax(0,1fr);gap:18px;align-items:stretch}
@@ -120,7 +120,7 @@
 .account-image-empty{padding:8px}
 .account-editor-dialog{width:min(540px,calc(100% - 32px));max-height:min(88vh,820px);overflow:auto}
 @media(max-width:620px){.account-profile-images{grid-template-columns:100px minmax(0,1fr);gap:12px}.account-profile-small-images{grid-template-rows:116px 58px}.account-thumbnail-image{width:100px;height:100px}.account-tiny-image{width:42px;height:42px}.account-details{grid-template-columns:1fr}}
-@media(max-width:420px){.account-profile-images{grid-template-columns:76px minmax(0,1fr)}.account-profile-small-images{grid-template-rows:92px 54px}.account-thumbnail-image{width:76px;height:76px}.account-tiny-image{width:38px;height:38px}.account-profile-actions{flex-direction:column}}
+@media(max-width:420px){.account-profile-images{grid-template-columns:76px minmax(0,1fr)}.account-profile-small-images{grid-template-rows:92px 54px}.account-thumbnail-image{width:76px;height:76px}.account-tiny-image{width:38px;height:38px}.account-profile-actions{flex-direction:row;justify-content:flex-end}}
 
 
 /* Keep profile previews aligned and constrain the Tiny image frame to its square size. */
