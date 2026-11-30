@@ -121,3 +121,13 @@
 .account-editor-dialog{width:min(540px,calc(100% - 32px));max-height:min(88vh,820px);overflow:auto}
 @media(max-width:620px){.account-profile-images{grid-template-columns:100px minmax(0,1fr);gap:12px}.account-profile-small-images{grid-template-rows:116px 58px}.account-thumbnail-image{width:100px;height:100px}.account-tiny-image{width:42px;height:42px}.account-details{grid-template-columns:1fr}}
 @media(max-width:420px){.account-profile-images{grid-template-columns:76px minmax(0,1fr)}.account-profile-small-images{grid-template-rows:92px 54px}.account-thumbnail-image{width:76px;height:76px}.account-tiny-image{width:38px;height:38px}.account-profile-actions{flex-direction:column}}
+
+
+/* Keep profile previews aligned and constrain the Tiny image frame to its square size. */
+.account-profile-images{align-items:start}
+.account-profile-small-images,.account-profile-hero{align-content:start}
+.account-profile-small-images>div{align-content:start}
+.account-profile-small-images>div:nth-child(2) .account-image-placeholder{width:48px;height:48px}
+.account-profile-hero{grid-template-rows:auto auto}
+@media(max-width:620px){.account-profile-small-images>div:nth-child(2) .account-image-placeholder{width:42px;height:42px}}
+@media(max-width:420px){.account-profile-small-images>div:nth-child(2) .account-image-placeholder{width:38px;height:38px}}
