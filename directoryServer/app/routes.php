@@ -81,16 +81,16 @@ $router->add('POST', '/oauth/token', static function (array $params, JsonStore $
     if (!$account) {
         $retryAfter = LoginRateLimiter::recordFailure((string)$config['storage_path'], $clientIp, $login, $config);
         if ($retryAfter > 0) header('Retry-After: ' . $retryAfter);
-        Http::json(['error' => 'Unknown user'], 400);
+        Http::json(['error' => 'Invalid credentials'], 400);
     }
     if (($account['accountEmailVerified'] ?? true) === false) {
         LoginRateLimiter::clear((string)$config['storage_path'], $clientIp, $login);
-        Http::json(['error' => 'Account not verified'], 400);
+        Http::json(['error' => 'Invalid credentials'], 400);
     }
     if (!Auth::passwordMatches($account, $password)) {
         $retryAfter = LoginRateLimiter::recordFailure((string)$config['storage_path'], $clientIp, $login, $config);
         if ($retryAfter > 0) header('Retry-After: ' . $retryAfter);
-        Http::json(['error' => 'Invalid password'], 400);
+        Http::json(['error' => 'Invalid credentials'], 400);
     }
 
     LoginRateLimiter::clear((string)$config['storage_path'], $clientIp, $login);
