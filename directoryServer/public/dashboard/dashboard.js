@@ -844,15 +844,18 @@
             runIceAction('disconnect', 'iceDisconnectButton', 'Directory Server disconnected from ICE.');
         }
     });
-    byId('createPlaceButton').addEventListener('click', async () => {
-        try {
-            if (!cache.domains.length) await loadDomains();
-            if (!cache.domains.length) { showMessage('Create a domain before creating an additional place.'); return; }
-            openEditor('create-place', {});
-        } catch (error) {
-            showMessage(error.message);
-        }
-    });
+    const createPlaceButton = byId('createPlaceButton');
+    if (createPlaceButton) {
+        createPlaceButton.addEventListener('click', async () => {
+            try {
+                if (!cache.domains.length) await loadDomains();
+                if (!cache.domains.length) { showMessage('Create a domain before creating an additional place.'); return; }
+                openEditor('create-place', {});
+            } catch (error) {
+                showMessage(error.message);
+            }
+        });
+    }
     byId('placeDetailsClose').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('placeDetailsCloseBottom').addEventListener('click', () => byId('placeDetailsDialog').close());
     byId('recordForm').addEventListener('submit', saveEditor);

@@ -10,7 +10,7 @@
 </head>
 <body>
     <div class="login-shell" id="loginView">
-        <form class="login-card" id="loginForm">
+        <form class="login-card" id="loginForm" method="post">
             <a class="brand" href="../" aria-label="MetaStar Directory Server"><img class="brand-logo" src="../logo.php" alt="MetaStar"><span class="brand-subtitle">DIRECTORY SERVER</span></a>
             <h1>Administration</h1>
             <p class="muted">Sign in with an administrator account.</p>
@@ -95,7 +95,7 @@
     </div>
     <dialog id="recordDialog" class="record-dialog">
         <form id="recordCloseForm" method="dialog" hidden></form>
-        <form id="recordForm">
+        <form id="recordForm" method="post">
             <div class="dialog-heading"><h2 id="recordTitle">Edit record</h2><button type="submit" form="recordCloseForm" class="dialog-close" id="recordCancel" aria-label="Close">×</button></div>
             <div id="recordFields" class="dialog-fields"></div>
             <p id="recordError" class="dialog-error" role="alert"></p>
