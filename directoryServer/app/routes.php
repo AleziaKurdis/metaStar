@@ -7,6 +7,7 @@ use OvertePHP\DomainService;
 use OvertePHP\AccountActivity;
 use OvertePHP\ProfileService;
 use OvertePHP\MaintenanceScheduler;
+use OvertePHP\LoginRateLimiter;
 
 /** @var Router $router */
 require __DIR__ . '/domain-compat-routes.php';
@@ -66,20 +67,33 @@ $router->add('POST', '/oauth/token', static function (array $params, JsonStore $
 
     $login = trim((string)($body['username'] ?? ''));
     $password = (string)($body['password'] ?? '');
+    $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $retryAfter = LoginRateLimiter::blockedFor((string)$config['storage_path'], $clientIp, $login, $config);
+    if ($retryAfter > 0) {
+        header('Retry-After: ' . $retryAfter);
+        Http::json(['error' => 'Too many failed login attempts. Please try again later.'], 429);
+    }
     $account = $store->first('accounts', static fn(array $a): bool =>
         strcasecmp((string)($a['username'] ?? ''), $login) === 0 ||
         strcasecmp((string)($a['email'] ?? ''), $login) === 0
     );
 
     if (!$account) {
+        $retryAfter = LoginRateLimiter::recordFailure((string)$config['storage_path'], $clientIp, $login, $config);
+        if ($retryAfter > 0) header('Retry-After: ' . $retryAfter);
         Http::json(['error' => 'Unknown user'], 400);
     }
     if (($account['accountEmailVerified'] ?? true) === false) {
+        LoginRateLimiter::clear((string)$config['storage_path'], $clientIp, $login);
         Http::json(['error' => 'Account not verified'], 400);
     }
     if (!Auth::passwordMatches($account, $password)) {
+        $retryAfter = LoginRateLimiter::recordFailure((string)$config['storage_path'], $clientIp, $login, $config);
+        if ($retryAfter > 0) header('Retry-After: ' . $retryAfter);
         Http::json(['error' => 'Invalid password'], 400);
     }
+
+    LoginRateLimiter::clear((string)$config['storage_path'], $clientIp, $login);
 
     $token = $auth->createToken($account, [$scope]);
     Http::json(Auth::oauthBody($account, $token));

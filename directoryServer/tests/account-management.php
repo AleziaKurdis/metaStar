@@ -54,10 +54,14 @@ assert(AccountManagement::findAccount($store, $alice['id'])['username'] === 'Ali
 $bobNow = AccountManagement::findAccount($store, $bob['id']);
 assert($bobNow['friends'] === ['Alicia'] && $bobNow['connections'] === ['Alicia']);
 
-AccountManagement::setField($store, $aliceNow, $aliceNow, 'password', 'new-password', $config);
 $auth = new Auth($store, $config);
+$existingOwnerToken = $auth->createToken($alice, ['owner']);
+$existingDomainToken = $auth->createToken($alice, ['domain']);
+assert(count($store->find('tokens', static fn(array $token): bool => ($token['accountId'] ?? '') === $alice['id'])) === 2);
+AccountManagement::setField($store, $aliceNow, $aliceNow, 'password', 'new-password', $config);
 assert(Auth::passwordMatches(AccountManagement::findAccount($store, $alice['id']), 'new-password'));
 assert(!Auth::passwordMatches(AccountManagement::findAccount($store, $alice['id']), 'old-password'));
+assert(count($store->find('tokens', static fn(array $token): bool => ($token['accountId'] ?? '') === $alice['id'])) === 0);
 
 $token = $auth->createToken($alice, ['owner']);
 assert($token['scope'] === ['owner']);
