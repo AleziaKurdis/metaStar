@@ -24,7 +24,14 @@ final class Maintenance
                     $store->removeField('places', (string)$place['id'], 'displayName');
                 }
             }
-            $store->insert('maintenance', ['id' => 'place-display-name-cleanup', 'completedAt' => gmdate('c', $now)]);
+            try {
+                $store->insert('maintenance', ['id' => 'place-display-name-cleanup', 'completedAt' => gmdate('c', $now)]);
+            } catch (\\RuntimeException $error) {
+                // Another request may have completed the same one-time migration.
+                if (!$store->first('maintenance', static fn(array $r): bool => ($r['id'] ?? '') === 'place-display-name-cleanup')) {
+                    throw $error;
+                }
+            }
         }
 
         $state = $store->first('maintenance', static fn(array $r): bool => ($r['id'] ?? '') === 'activity');
