@@ -12,9 +12,21 @@ return [
     // Stable unique ID for this Directory Service; do not change after enrollment.
     'ice_directory_id' => 'my-overte-directory',
     'storage_path' => dirname(__DIR__) . '/data',
+
+    // Place API key encryption key: exactly 64 hexadecimal characters (32 random bytes).
     // Generate with: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-    // Keep this secret stable and backed up; losing it makes encrypted Place keys unrecoverable.
+    // Existing Places and their API keys do NOT need to be recreated or rotated.
+    // Legacy plaintext Place keys continue working if this setting is not yet configured.
+    // After you set this key, each existing Place key is automatically migrated to
+    // encrypted storage the first time the Directory Server reads/returns that key.
+    // This is a lazy migration: Places not accessed yet may retain their legacy key
+    // in plaintext until their next key read. No Place ID or domain association changes.
+    // New Place key creation and key rotation require this setting to contain a valid key.
+    // Keep the value secret, stable, and included in secure backups. Never commit the real key.
+    // Losing or changing it makes already-encrypted Place keys unrecoverable; those Places
+    // will need their API keys rotated. Back up this key together with the data directory.
     'place_api_key_encryption_key' => 'REPLACE_WITH_64_HEX_CHARACTERS',
+
     'base_admin_account' => 'admin',
     // Generate with: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     'initial_admin_setup_key' => 'REPLACE_WITH_A_RANDOM_64_CHARACTER_SECRET',
