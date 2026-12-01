@@ -256,6 +256,7 @@ $router->add('PUT', '/api/v1/domains/{domainId}', static function (array $params
     $isAdmin = $account && DomainService::isAdmin($account);
     $isSponsor = $account && DomainService::canSponsor($account, $domain);
     $isDomainToken = $account && DomainService::canDomain($account, $token, $domain);
+    $canManageSponsorship = $account && DomainService::canManageSponsorship($account, $token, $domain);
     if (!$apiKeyAccess && !$isAdmin && !$isSponsor && !$isDomainToken) {
         Http::failure('Unauthorized', 401);
     }
@@ -278,6 +279,9 @@ $router->add('PUT', '/api/v1/domains/{domainId}', static function (array $params
         }
         if (in_array($inputName, $domainOnly, true) && !$apiKeyAccess && !$isDomainToken) {
             Http::failure('Domain token required to set ' . $inputName, 403);
+        }
+        if ($inputName === 'sponsor_account_id' && !$canManageSponsorship) {
+            Http::failure('An owner-scoped sponsor or administrator credential is required to transfer sponsorship', 403);
         }
         if (in_array($inputName, $domainOrSponsor, true) && !$apiKeyAccess && !$isDomainToken && !$isSponsor && !$isAdmin) {
             Http::failure('Domain, sponsor, or administrator access required to set ' . $inputName, 403);
@@ -439,6 +443,7 @@ $router->add('POST', '/api/v1/domains/{domainId}/field/{fieldname}', static func
     $isAdmin = $account && DomainService::isAdmin($account);
     $isSponsor = $account && DomainService::canSponsor($account, $domain);
     $isDomain = $account && DomainService::canDomain($account, $token, $domain);
+    $canManageSponsorship = $account && DomainService::canManageSponsorship($account, $token, $domain);
     $domainFields = ['version', 'protocol', 'network_address', 'network_port', 'automatic_networking', 'public_key'];
     $domainOrSponsorFields = ['name', 'world_name', 'visibility', 'visiblity', 'sponsor_account_id', 'restricted',
         'capacity', 'description', 'contact_info', 'maturity', 'restriction', 'tags', 'thumbnail', 'images'];
@@ -485,7 +490,9 @@ $router->add('POST', '/api/v1/domains/{domainId}/field/{fieldname}', static func
         foreach ($value as $item) {
             if (!is_string($item)) Http::failure($field . ' values must be strings');
         }
-        if ($field === 'managers') {
+        if ($field === 'sponsor_account_id') {
+        $fieldPermissions = $canManageSponsorship;
+    } elseif ($field === 'managers') {
             foreach ($value as $username) {
                 if (!$store->first('accounts', static fn(array $a): bool => strcasecmp((string)($a['username'] ?? ''), $username) === 0)) {
                     Http::failure('Unknown manager: ' . $username);
