@@ -12,6 +12,13 @@ final class InitialAdminSetup
         return self::configured($config) && count($store->all('accounts')) === 0;
     }
 
+    /** Public registration must never be able to claim the configured administrator username. */
+    public static function isReservedUsername(string $username, array $config): bool
+    {
+        $reserved = trim((string)($config['base_admin_account'] ?? ''));
+        return $reserved !== '' && strcasecmp(trim($username), $reserved) === 0;
+    }
+
     public static function create(JsonStore $store, array $config, string $setupKey, string $email, string $password): array
     {
         $expectedKey = (string)($config['initial_admin_setup_key'] ?? '');
