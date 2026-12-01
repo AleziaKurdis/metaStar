@@ -32,6 +32,16 @@ final class DomainService
             (string)($account['id'] ?? '') === (string)($domain['sponsorAccountId'] ?? '');
     }
 
+    /** Sponsorship changes require an owner-scoped account credential, never a domain/API key. */
+    public static function canManageSponsorship(array $account, ?array $token, array $domain): bool
+    {
+        if ($token === null || !in_array('owner', $token['scope'] ?? [], true) ||
+            (string)($token['accountId'] ?? '') !== (string)($account['id'] ?? '')) {
+            return false;
+        }
+        return self::isAdmin($account) || self::canSponsor($account, $domain);
+    }
+
     public static function canDomain(array $account, ?array $token, array $domain): bool
     {
         return $token !== null &&
