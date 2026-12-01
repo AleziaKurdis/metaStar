@@ -9,7 +9,7 @@ use OvertePHP\JsonStore;
 $dir = sys_get_temp_dir() . '/overte-token-hash-test-' . bin2hex(random_bytes(4));
 $store = new JsonStore($dir);
 $account = $store->insert('accounts', ['username' => 'token-hash-test']);
-$auth = new Auth($store, []);
+$auth = new Auth($store, ['owner_token_expire_hours' => 168, 'domain_token_expire_hours' => 8760]);
 
 $issued = $auth->createToken($account, ['owner']);
 $records = $store->all('tokens');
