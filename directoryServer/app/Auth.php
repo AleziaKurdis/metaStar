@@ -30,9 +30,6 @@ final class Auth
         if (!$authToken || (strtotime((string)($authToken['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
             return null;
         }
-        if (!$authToken) {
-            return null;
-        }
         return $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($authToken['accountId'] ?? null));
     }
 
@@ -141,13 +138,19 @@ final class Auth
         $refreshToken = JsonStore::uuid();
         $token = [
             'id' => JsonStore::uuid(),
-            'tokenHash' => hash('sha256', $accessToken),
             'refreshTokenHash' => hash('sha256', $refreshToken),
             'scope' => $scopes,
             'accountId' => $account['id'],
             'whenCreated' => gmdate('c', $now),
             'expirationTime' => gmdate('c', $expiration)
         ];
+
+        // Place API keys must remain retrievable for the existing Place API response contract.
+        if (in_array('place', $scopes, true)) {
+            $token['token'] = $accessToken;
+        } else {
+            $token['tokenHash'] = hash('sha256', $accessToken);
+        }
         $stored = $this->store->insert('tokens', $token);
 
         // Return the raw credentials only to the issuing request; never persist them.
