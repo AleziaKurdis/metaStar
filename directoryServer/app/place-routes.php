@@ -81,16 +81,6 @@ $router->add('POST', '/api/v1/places/current', static function (array $params, J
         $changes['currentInfo'] = $body['current_info'];
     }
     $changes['currentLastUpdateTime'] = gmdate('c');
-    foreach (['tags', 'images'] as $field) {
-        if (!array_key_exists($field, $input)) continue;
-        if (!PlaceService::validateStringArray($input[$field])) Http::failure($field . ' must be an array of strings');
-        if ($field === 'images') foreach ($input[$field] as $image) if ($image === '' || !PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
-        $changes[$field] = array_values($input[$field]);
-    }
-    if (array_key_exists('maturity', $input)) {
-        if (!is_string($input['maturity']) || !in_array($input['maturity'], ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
-        $changes['maturity'] = $input['maturity'];
-    }
     $updated = $store->update('places', $place['id'], $changes) ?? $place;
     Http::success();
 });
