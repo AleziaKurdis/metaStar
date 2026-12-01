@@ -48,6 +48,12 @@ assert(PlaceService::currentApiKey($store, $place) === $placeToken['token']);
 
 // Domain credentials must belong to the authenticated sponsor and have domain scope.
 assert(DomainService::canDomain($owner, $domainToken, $domain));
+// Sponsorship transfers require an owner-scoped credential; domain credentials are narrower.
+assert(DomainService::canManageSponsorship($owner, $ownerToken, $domain));
+assert(!DomainService::canManageSponsorship($owner, $domainToken, $domain));
+assert(!DomainService::canManageSponsorship($owner, null, $domain)); // API-key-only access
+assert(!DomainService::canManageSponsorship($otherOwner, $auth->createToken($otherOwner, ['owner']), $domain));
+assert(DomainService::canManageSponsorship($admin, $auth->createToken($admin, ['owner']), $domain));
 assert(!DomainService::canDomain($owner, $ownerToken, $domain));
 assert(!DomainService::canDomain($owner, $otherDomainToken, $domain));
 assert(!DomainService::canDomain($otherOwner, $domainToken, $otherDomain));
