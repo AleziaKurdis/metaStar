@@ -16,6 +16,10 @@ $config = [
 ];
 $store = new JsonStore($dir);
 
+assert(InitialAdminSetup::isReservedUsername('admin', $config));
+assert(InitialAdminSetup::isReservedUsername('ADMIN', $config));
+assert(!InitialAdminSetup::isReservedUsername('administrator', $config));
+assert(!InitialAdminSetup::isReservedUsername('admin', ['base_admin_account' => '']));
 assert(InitialAdminSetup::isAvailable($store, $config));
 $failed = false;
 try {
@@ -43,6 +47,13 @@ try {
 }
 assert($failed);
 assert(count($store->all('accounts')) === 1);
+
+// The configured administrator username remains reserved even if that account
+// is later removed while other accounts remain in the directory.
+$store->insert('accounts', ['id' => 'ordinary-user', 'username' => 'ordinary-user', 'roles' => ['user']]);
+$store->delete('accounts', (string)$account['id']);
+assert(count($store->all('accounts')) === 1);
+assert(InitialAdminSetup::isReservedUsername('Admin', $config));
 
 foreach (glob($dir . '/*') ?: [] as $path) @unlink($path);
 @rmdir($dir);

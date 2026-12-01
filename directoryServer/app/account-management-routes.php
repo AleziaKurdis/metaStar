@@ -6,6 +6,7 @@ use OvertePHP\Auth;
 use OvertePHP\AccountActivity;
 use OvertePHP\ProfileService;
 use OvertePHP\AccountEmailService;
+use OvertePHP\InitialAdminSetup;
 
 /** @var \OvertePHP\Router $router */
 
@@ -26,6 +27,9 @@ $router->add('POST', '/api/v1/users', static function (array $params, JsonStore 
     if ($username === '' || strlen($username) > $maxName || !preg_match('/^[A-Za-z][A-Za-z0-9+_.-]*$/', $username)) {
         Http::failure('username can contain only A-Za-z0-9+-_. and must start with a letter');
     }
+    if (InitialAdminSetup::isReservedUsername($username, $config)) {
+        Http::failure('This username is reserved for the configured administrator account', 409);
+    }
     if ($email === '' || substr_count($email, '@') !== 1) Http::failure('email address needs one AT sign');
     if (strlen($password) < (int)($config['minimum_password_length'] ?? 1)) Http::failure('password is too short');
     if ($store->first('accounts', static fn(array $a): bool => strcasecmp((string)($a['username'] ?? ''), $username) === 0)) {
@@ -35,8 +39,9 @@ $router->add('POST', '/api/v1/users', static function (array $params, JsonStore 
         Http::failure('Email already exists');
     }
     $salt = bin2hex(random_bytes(8));
+    // Administrator privileges are granted only by the protected setup flow
+    // or by an existing administrator through the account-management API.
     $roles = ['user'];
-    if (($config['base_admin_account'] ?? '') !== '' && strcasecmp($username, (string)$config['base_admin_account']) === 0) $roles[] = 'admin';
     $verificationEnabled = !empty($config['email_verification_enabled']);
     if ($verificationEnabled && empty($config['email_enabled'])) {
         Http::failure('Email verification is enabled but email delivery is not configured', 503);
