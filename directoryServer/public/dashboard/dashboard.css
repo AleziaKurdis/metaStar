@@ -52,3 +52,18 @@
 /* Place detail previews use the same rectangular thumbnail as the Place list. */
 .place-detail-thumbnail{width:48px;height:48px;object-fit:cover;border-radius:6px}
 .place-detail-thumbnail.place-thumbnail-placeholder{width:48px;height:48px;border-radius:6px}
+
+
+/* Federation referrals */
+.federation-panel{padding:22px}
+.federation-add-form{display:flex;align-items:end;gap:14px;margin:18px 0}
+.federation-add-form .editor-field{flex:1;margin:0}
+.federation-add-form button{white-space:nowrap}
+.federation-referral-list{display:grid;gap:12px;margin-top:16px}
+.federation-referral{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:16px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.federation-referral-details{min-width:0;display:grid;gap:7px}
+.federation-referral-details h4{margin:0;font-size:16px}
+.federation-referral-details a{color:var(--accent);overflow-wrap:anywhere;font-size:12px}
+.federation-referral-details p{margin:0;overflow-wrap:anywhere;line-height:1.5}
+.federation-referral .pill{width:max-content}
+@media(max-width:650px){.federation-add-form,.federation-referral{align-items:stretch;flex-direction:column}.federation-add-form button{width:100%}.federation-referral>button{align-self:flex-start}}
