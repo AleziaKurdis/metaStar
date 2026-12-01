@@ -10,7 +10,12 @@ use OvertePHP\PlaceService;
 
 $dir = sys_get_temp_dir() . '/overte-authorization-test-' . bin2hex(random_bytes(4));
 $store = new JsonStore($dir);
-$config = ['owner_token_expire_hours' => 168, 'domain_token_expire_hours' => 8760];
+$config = [
+    'owner_token_expire_hours' => 168,
+    'domain_token_expire_hours' => 8760,
+    'place_api_key_encryption_key' => bin2hex(random_bytes(32))
+];
+$GLOBALS['overte_php_config'] = $config;
 $auth = new Auth($store, $config);
 
 $owner = $store->insert('accounts', ['username' => 'owner-one', 'roles' => ['user']]);
