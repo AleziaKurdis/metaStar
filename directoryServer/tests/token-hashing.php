@@ -5,11 +5,17 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 
 use OvertePHP\Auth;
 use OvertePHP\JsonStore;
+use OvertePHP\PlaceKeyVault;
 
 $dir = sys_get_temp_dir() . '/overte-token-hash-test-' . bin2hex(random_bytes(4));
 $store = new JsonStore($dir);
 $account = $store->insert('accounts', ['username' => 'token-hash-test']);
-$auth = new Auth($store, ['owner_token_expire_hours' => 168, 'domain_token_expire_hours' => 8760]);
+$config = [
+    'owner_token_expire_hours' => 168,
+    'domain_token_expire_hours' => 8760,
+    'place_api_key_encryption_key' => bin2hex(random_bytes(32))
+];
+$auth = new Auth($store, $config);
 
 $issued = $auth->createToken($account, ['owner']);
 $records = $store->all('tokens');
@@ -30,7 +36,11 @@ assert(($auth->tokenForRefresh($issued['refreshToken'])['id'] ?? null) === $stor
 // Place API keys remain retrievable for the existing Place API contract.
 $placeIssued = $auth->createToken($account, ['place'], -1);
 $placeStored = $store->first('tokens', static fn(array $record): bool => ($record['id'] ?? '') === $placeIssued['id']);
-assert(($placeStored['token'] ?? null) === $placeIssued['token']);
+assert($placeStored !== null);
+assert(!array_key_exists('token', $placeStored) || $placeStored['token'] === null);
+assert(!empty($placeStored['tokenEncrypted']));
+assert(hash_equals(hash('sha256', $placeIssued['token']), $placeStored['tokenHash']));
+assert(PlaceKeyVault::decrypt($placeStored['tokenEncrypted'], $config) === $placeIssued['token']);
 assert(!array_key_exists('refreshToken', $placeStored));
 assert(hash_equals(hash('sha256', $placeIssued['refreshToken']), $placeStored['refreshTokenHash']));
 
