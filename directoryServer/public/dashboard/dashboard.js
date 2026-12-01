@@ -805,6 +805,94 @@
         }
     }
 
+
+    async function loadFederationReferrals() {
+        const list = byId('federationReferralList');
+        list.replaceChildren();
+        const data = await request(API + '/admin/federation/referrals');
+        const referrals = Array.isArray(data.referrals) ? data.referrals : [];
+        byId('federationNotice').textContent = referrals.length
+            ? referrals.length + ' referral(s) registered. Remote information is refreshed when this section is opened.'
+            : 'No referrals have been added yet.';
+        if (!referrals.length) {
+            const empty = document.createElement('p');
+            empty.className = 'muted';
+            empty.textContent = 'Your federation list is empty.';
+            list.appendChild(empty);
+            return;
+        }
+        referrals.forEach(referral => {
+            const card = document.createElement('article');
+            card.className = 'federation-referral';
+            const details = document.createElement('div');
+            details.className = 'federation-referral-details';
+            const title = document.createElement('h4');
+            title.textContent = referral.metaverse_name || referral.url;
+            const url = document.createElement('a');
+            url.href = referral.url;
+            url.target = '_blank';
+            url.rel = 'noopener noreferrer';
+            url.textContent = referral.url;
+            const status = document.createElement('span');
+            status.className = 'pill ' + (referral.status === 'online' ? 'good' : 'warn');
+            status.textContent = referral.status === 'online' ? 'Online' : 'Unavailable';
+            details.append(title, url, status);
+            if (referral.status === 'online') {
+                const nickname = document.createElement('p');
+                nickname.className = 'muted';
+                nickname.textContent = referral.metaverse_nick_name || '';
+                const description = document.createElement('p');
+                description.textContent = referral.metaverse_description || 'No description provided.';
+                const place = document.createElement('p');
+                place.className = 'muted';
+                place.textContent = referral.default_place ? 'Default Place: ' + referral.default_place : 'No default Place configured.';
+                details.append(nickname, description, place);
+            } else {
+                const error = document.createElement('p');
+                error.className = 'muted';
+                error.textContent = referral.error || 'The remote server did not return metaverse information.';
+                details.appendChild(error);
+            }
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'secondary-button danger-button';
+            remove.textContent = 'Remove';
+            remove.addEventListener('click', async () => {
+                if (!window.confirm('Remove this referral from your federation list?')) return;
+                remove.disabled = true;
+                try {
+                    await request(API + '/admin/federation/referrals/' + idPath(referral.id), { method: 'DELETE' });
+                    await loadFederationReferrals();
+                } catch (error) {
+                    showMessage(error.message);
+                    remove.disabled = false;
+                }
+            });
+            card.append(details, remove);
+            list.appendChild(card);
+        });
+    }
+
+    async function addFederationReferral(event) {
+        event.preventDefault();
+        const button = byId('federationAddButton');
+        const input = byId('federationReferralUrl');
+        button.disabled = true;
+        byId('federationNotice').textContent = 'Checking remote Directory Server…';
+        try {
+            await request(API + '/admin/federation/referrals', {
+                method: 'POST',
+                body: JSON.stringify({ url: input.value.trim() })
+            });
+            input.value = '';
+            await loadFederationReferrals();
+        } catch (error) {
+            byId('federationNotice').textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     async function activateSection(section) {
         currentSection = section;
         document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.section === section));
@@ -817,6 +905,7 @@
             if (section === 'domains') await loadDomains();
             if (section === 'places') await loadPlaces();
             if (section === 'ice') await loadIceStatus();
+            if (section === 'federation') await loadFederationReferrals();
         } catch (error) {
             if (/not logged in|unauthorized|administrator/i.test(error.message)) logout();
             else showMessage(error.message);
@@ -830,6 +919,7 @@
     byId('accountSearch').addEventListener('input', renderAccounts);
     byId('domainSearch').addEventListener('input', renderDomains);
     byId('placeSearch').addEventListener('input', renderPlaces);
+    byId('federationAddForm').addEventListener('submit', addFederationReferral);
     byId('iceEnrollButton').addEventListener('click', () => {
         if (!byId('iceEnrollmentSecret').value.trim()) { showMessage('Enter the ICE enrollment secret first.'); return; }
         if (window.confirm('Register this Directory Server with the configured ICE server?')) runIceAction('enroll', 'iceEnrollButton', 'ICE enrollment succeeded.', true);
