@@ -175,7 +175,6 @@ final class DomainService
         $lastActivity = isset($place['lastActivity']) ? strtotime((string)$place['lastActivity']) : false;
         return [
             'placeId' => $place['id'], 'id' => $place['id'], 'name' => $place['name'] ?? '',
-            'displayName' => $place['displayName'] ?? ($place['name'] ?? ''),
             'visibility' => $place['visibility'] ?? 'open', 'address' => $address,
             'path' => $path, 'description' => $place['description'] ?? '',
             'maturity' => $place['maturity'] ?? 'unrated', 'tags' => $place['tags'] ?? [],
