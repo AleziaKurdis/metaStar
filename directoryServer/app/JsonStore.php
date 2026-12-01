@@ -147,6 +147,35 @@ final class JsonStore
         }
     }
 
+    /** Remove a legacy field from one record without changing other values. */
+    public function removeField(string $collection, string $id, string $field): bool
+    {
+        $lock = fopen($this->collectionPath($collection) . '.lock', 'c');
+        if (!$lock) {
+            throw new RuntimeException('Unable to open collection lock.');
+        }
+        try {
+            flock($lock, LOCK_EX);
+            $records = $this->readUnlocked($collection);
+            $changed = false;
+            foreach ($records as &$record) {
+                if (($record['id'] ?? null) === $id && array_key_exists($field, $record)) {
+                    unset($record[$field]);
+                    $changed = true;
+                    break;
+                }
+            }
+            unset($record);
+            if ($changed) {
+                $this->writeUnlocked($collection, $records);
+            }
+            return $changed;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     public function delete(string $collection, string $id): bool
     {
         $lock = fopen($this->collectionPath($collection) . '.lock', 'c');

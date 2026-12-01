@@ -15,6 +15,25 @@ final class Maintenance
         $now ??= time();
         $domainInterval = max(15, (int)($config['domain_seconds_check_if_online'] ?? 120));
         $placeInterval = max(15, (int)($config['place_check_last_activity_seconds'] ?? 175));
+        // One-time cleanup for Places created before name became the sole name field.
+        // Safe to retry if an interrupted run leaves some legacy records behind.
+        $placeNameMigration = $store->first('maintenance', static fn(array $r): bool => ($r['id'] ?? '') === 'place-display-name-cleanup');
+        if (!$placeNameMigration) {
+            foreach ($store->all('places') as $place) {
+                if (array_key_exists('displayName', $place)) {
+                    $store->removeField('places', (string)$place['id'], 'displayName');
+                }
+            }
+            try {
+                $store->insert('maintenance', ['id' => 'place-display-name-cleanup', 'completedAt' => gmdate('c', $now)]);
+            } catch (\RuntimeException $error) {
+                // Another request may have completed the same one-time migration.
+                if (!$store->first('maintenance', static fn(array $r): bool => ($r['id'] ?? '') === 'place-display-name-cleanup')) {
+                    throw $error;
+                }
+            }
+        }
+
         $state = $store->first('maintenance', static fn(array $r): bool => ($r['id'] ?? '') === 'activity');
         $lastRun = (int)($state['lastRun'] ?? 0);
         $interval = min($domainInterval, $placeInterval);

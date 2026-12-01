@@ -6,12 +6,14 @@ use OvertePHP\Auth;
 use OvertePHP\DomainService;
 use OvertePHP\JsonStore;
 use OvertePHP\PlaceService;
+use OvertePHP\Maintenance;
 
 $dir = sys_get_temp_dir() . '/overte-place-test-' . bin2hex(random_bytes(4));
 $store = new JsonStore($dir);
 $account = ['id' => JsonStore::uuid(), 'username' => 'place-owner', 'roles' => ['user']];
 $domain = DomainService::create($account, ['label' => 'PlaceTest'], '127.0.0.1');
 $domain['numUsers'] = 7;
+$domain['timeOfLastHeartbeat'] = gmdate('c');
 $store->insert('domains', $domain);
 $config = ['domain_token_expire_hours' => 8760, 'owner_token_expire_hours' => 168,
     'place_api_key_encryption_key' => bin2hex(random_bytes(32))];
@@ -19,7 +21,7 @@ $GLOBALS['overte_php_config'] = $config;
 $auth = new Auth($store, $config);
 $token = $auth->createToken($account, ['place'], -1);
 $place = [
-    'id' => JsonStore::uuid(), 'name' => 'TestPlace', 'displayName' => 'Test Place',
+    'id' => JsonStore::uuid(), 'name' => 'TestPlace',
     'description' => 'A test place', 'visibility' => 'open', 'maturity' => 'unrated',
     'tags' => ['test'], 'domainId' => $domain['id'], 'managers' => ['place-owner'],
     'path' => '/1,2,3/0,0,0,1', 'thumbnail' => null, 'images' => [],
@@ -28,6 +30,10 @@ $place = [
     'iPAddrOfFirstContact' => '127.0.0.1', 'whenCreated' => gmdate('c'), 'lastActivity' => null
 ];
 $store->insert('places', $place);
+$store->update('places', $place['id'], ['displayName' => 'Legacy duplicate name']);
+Maintenance::run($store, $config, null, true);
+$place = $store->first('places', static fn(array $p): bool => $p['id'] === $place['id']);
+assert($place !== null && !array_key_exists('displayName', $place));
 
 assert(PlaceService::validateName('Place-01.test', 32));
 assert(PlaceService::validateName('Place_Name+01', 32));
@@ -72,6 +78,9 @@ assert(PlaceService::fieldValue($store, $place, 'address') === '/1,2,3/0,0,0,1')
 assert(PlaceService::fieldValue($store, $place, 'current_attendance') === 7); // falls back to domain
 $info = PlaceService::info($store, $place);
 assert($info['placeId'] === $place['id']);
+assert($info['name'] === 'TestPlace');
+assert(!array_key_exists('displayName', $info));
+assert(!array_key_exists('displayName', PlaceService::FIELD_MAP));
 assert($info['current_attendance'] === 7);
 assert($info['domain']['id'] === $domain['id']);
 
