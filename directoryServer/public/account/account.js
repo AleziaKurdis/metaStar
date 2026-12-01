@@ -337,7 +337,9 @@
             const dialog = document.getElementById('place-editor-dialog');
             if (dialog.dataset.mode === 'edit' && selectedPlace) {
                 const id = encodeURIComponent(selectedPlace.id || selectedPlace.placeId);
-                const changes = { name, description, thumbnail, images, tags, maturity, path: address };
+                // The Account editor exposes one name field, so keep the directory's
+                // displayName in sync with name (the list prefers displayName).
+                const changes = { name, displayName: name, description, thumbnail, images, tags, maturity, path: address };
                 for (const [field, value] of Object.entries(changes)) {
                     await request('../api/v1/places/' + id + '/field/' + field, {
                         method: 'POST', body: JSON.stringify({ set: value })
