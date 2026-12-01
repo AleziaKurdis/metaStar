@@ -21,6 +21,36 @@ final class Auth
         });
     }
 
+    /** Return whether this request supplied an Authorization credential or an enabled query token. */
+    public function hasRequestCredential(): bool
+    {
+        if ($this->authorizationHeader()['value'] !== '') {
+            return true;
+        }
+        return $this->queryAccessTokensEnabled() && trim((string)($_GET['access_token'] ?? '')) !== '';
+    }
+
+    /** Return the valid, unexpired token record supplied with this request, including Place-scoped keys. */
+    public function currentTokenRecord(): ?array
+    {
+        $credential = $this->requestToken($this->authorizationHeader());
+        $token = trim((string)($credential['token'] ?? ''));
+        if ($token === '') {
+            return null;
+        }
+        $record = $this->tokenForBearer($token);
+        if (!$record || (strtotime((string)($record['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
+            return null;
+        }
+        return $record;
+    }
+
+    private function queryAccessTokensEnabled(): bool
+    {
+        // Preserve legacy compatibility unless the operator explicitly disables query credentials.
+        return ($this->config['allow_query_access_tokens'] ?? true) === true;
+    }
+
     public function accountForBearer(?string $token): ?array
     {
         if (!$token) {
@@ -82,7 +112,7 @@ final class Auth
             return ['token' => $value, 'source' => $header['source'], 'scheme' => 'non-Bearer'];
         }
 
-        $queryToken = trim((string)($_GET['access_token'] ?? ''));
+        $queryToken = $this->queryAccessTokensEnabled() ? trim((string)($_GET['access_token'] ?? '')) : '';
         if ($queryToken !== '') {
             return ['token' => $queryToken, 'source' => 'query:access_token', 'scheme' => 'query'];
         }
@@ -91,9 +121,15 @@ final class Auth
 
     public function currentAccount(): ?array
     {
-        $header = $this->authorizationHeader();
-        $credential = $this->requestToken($header);
-        $account = $this->accountForBearer($credential['token'] !== '' ? $credential['token'] : null);
+        $token = $this->currentTokenRecord();
+        $account = null;
+        if ($token) {
+            // Place credentials authorize Place API operations only; they are not user sessions.
+            $scopes = is_array($token['scope'] ?? null) ? $token['scope'] : [];
+            if (!in_array('place', $scopes, true) || in_array('owner', $scopes, true)) {
+                $account = $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($token['accountId'] ?? null));
+            }
+        }
 
         // This records the result and safe metadata only; no credential value is retained.
         Logger::auth($this->config, 'authentication_check', [

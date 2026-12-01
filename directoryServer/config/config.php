@@ -45,6 +45,8 @@ $defaults = [
     'place_check_last_activity_seconds' => 175,
     'domain_token_expire_hours' => 8760,
     'owner_token_expire_hours' => 168,
+    // Legacy clients may send access_token in the URL; disable after compatibility checks.
+    'allow_query_access_tokens' => true,
     'max_name_length' => 32,
     'minimum_password_length' => 1,
     // Password-grant login throttling, scoped to the client IP and normalized login.

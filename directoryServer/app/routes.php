@@ -511,20 +511,7 @@ $router->add('POST', '/api/v1/domains/{domainId}/field/{fieldname}', static func
 
 function currentAuthToken(JsonStore $store, Auth $auth): ?array
 {
-    $header = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-    if (preg_match('/^Bearer\\s+(.+)$/i', $header, $matches)) {
-        $value = trim($matches[1]);
-    } elseif ($header !== '') {
-        $value = $header;
-    } else {
-        $value = (string)($_GET['access_token'] ?? '');
-    }
-    if ($value === '') return null;
-    $token = $auth->tokenForBearer($value);
-    if (!$token || (strtotime((string)($token['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
-        return null;
-    }
-    return $token;
+    return $auth->currentTokenRecord();
 }
 
 function accountInfo(array $account, ?JsonStore $store = null, array $config = []): array

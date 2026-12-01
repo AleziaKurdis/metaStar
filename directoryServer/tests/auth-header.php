@@ -41,10 +41,20 @@ assert(($auth->currentAccount()['id'] ?? null) === $account['id']);
 $_SERVER = ['HTTP_AUTHORIZATION' => $token['token']];
 assert(($auth->currentAccount()['id'] ?? null) === $account['id']);
 
-// Query-string fallback remains accepted when no Authorization header exists.
+// Query-string fallback remains accepted by default for legacy clients.
 $_SERVER = [];
 $_GET = ['access_token' => $token['token']];
 assert(($auth->currentAccount()['id'] ?? null) === $account['id']);
+assert($auth->hasRequestCredential());
+
+// Operators can disable query-string credentials without affecting Authorization headers.
+$queryTokensDisabled = new Auth($store, ['allow_query_access_tokens' => false]);
+assert($queryTokensDisabled->currentAccount() === null);
+assert($queryTokensDisabled->currentTokenRecord() === null);
+assert(!$queryTokensDisabled->hasRequestCredential());
+$_SERVER = ['REDIRECT_HTTP_AUTHORIZATION' => 'Bearer ' . $token['token']];
+assert(($queryTokensDisabled->currentAccount()['id'] ?? null) === $account['id']);
+assert($queryTokensDisabled->hasRequestCredential());
 
 // Invalid token diagnostics contain no credential value.
 $_SERVER = ['REDIRECT_HTTP_AUTHORIZATION' => 'Bearer definitely-not-valid'];

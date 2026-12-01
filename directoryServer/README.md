@@ -11,7 +11,7 @@
 
 **Milestone 24: Application-owned debug and authentication logging.** The application now has a reusable JSON-lines debug logger that writes to its own log file, independently of the hosting provider's PHP error log. Authentication checks record whether a request authenticated and safe metadata about Authorization-header detection and token/account lookup. Credential values are never written. Logging is controlled through the `debug` configuration block and is disabled by default in the base configuration.
 
-Milestone 23's Authorization-header compatibility remains in place: Bearer-token detection checks the common Apache and LiteSpeed/FastCGI server variables (`HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION`, and `AUTHORIZATION`) and falls back to case-insensitive request-header inspection when available. Existing query-string and legacy raw-token handling are retained.
+Authorization-header compatibility checks the common Apache and LiteSpeed/FastCGI server variables (`HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION`, and `AUTHORIZATION`) and falls back to case-insensitive request-header inspection when available. Legacy raw-token headers remain accepted. Query-string `access_token` authentication is retained by default for older clients; set `allow_query_access_tokens` to `false` in `config/local.php` to disable it after checking client compatibility. Authorization headers continue to work when query tokens are disabled.
 
 Milestone 22's account-scoped **Choose from my domains** behavior, `/server` URL-prefix compatibility, and all previous project functionality remain included.
 

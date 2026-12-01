@@ -84,11 +84,10 @@ function domainMultipartTextField(string $name): ?string
  */
 function verifyIamusDomainWriteAccess(JsonStore $store, Auth $auth, array &$domain, ?string $apiKey): bool
 {
-    $authorization = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-    $hasBearer = $authorization !== '' || trim((string)($_GET['access_token'] ?? '')) !== '';
-    if ($hasBearer) {
+    $hasCredential = $auth->hasRequestCredential();
+    if ($hasCredential) {
         $account = $auth->currentAccount();
-        $token = currentAuthToken($store);
+        $token = currentAuthToken($store, $auth);
         if (!$account || !$token || !in_array('domain', $token['scope'] ?? [], true)) return false;
 
         // Iamus assigns an unclaimed domain to the account presenting its domain token.
