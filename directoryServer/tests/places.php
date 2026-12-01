@@ -13,6 +13,7 @@ $store = new JsonStore($dir);
 $account = ['id' => JsonStore::uuid(), 'username' => 'place-owner', 'roles' => ['user']];
 $domain = DomainService::create($account, ['label' => 'PlaceTest'], '127.0.0.1');
 $domain['numUsers'] = 7;
+$domain['timeOfLastHeartbeat'] = gmdate('c');
 $store->insert('domains', $domain);
 $config = ['domain_token_expire_hours' => 8760, 'owner_token_expire_hours' => 168,
     'place_api_key_encryption_key' => bin2hex(random_bytes(32))];
