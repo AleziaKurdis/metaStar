@@ -7,16 +7,27 @@ final class Auth
 {
     public function __construct(private JsonStore $store, private array $config) {}
 
+    public function tokenForBearer(string $token): ?array
+    {
+        $tokenHash = hash('sha256', $token);
+        return $this->store->first('tokens', static function (array $record) use ($token, $tokenHash): bool {
+            $storedHash = (string)($record['tokenHash'] ?? '');
+            if ($storedHash !== '') {
+                return hash_equals($storedHash, $tokenHash);
+            }
+
+            // Backward compatibility for credentials issued before hash-only storage.
+            return hash_equals((string)($record['token'] ?? ''), $token);
+        });
+    }
+
     public function accountForBearer(?string $token): ?array
     {
         if (!$token) {
             return null;
         }
-        $authToken = $this->store->first('tokens', static fn(array $t): bool =>
-            hash_equals((string)($t['token'] ?? ''), $token) &&
-            (strtotime((string)($t['expirationTime'] ?? '1970-01-01')) ?: 0) > time()
-        );
-        if (!$authToken) {
+        $authToken = $this->tokenForBearer($token);
+        if (!$authToken || (strtotime((string)($authToken['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
             return null;
         }
         return $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($authToken['accountId'] ?? null));
@@ -93,9 +104,7 @@ final class Auth
         $token = $credential['token'];
         $record = null;
         if ($token !== '') {
-            $record = $this->store->first('tokens', static fn(array $t): bool =>
-                hash_equals((string)($t['token'] ?? ''), $token)
-            );
+            $record = $this->tokenForBearer($token);
         }
         $expiration = $record ? (strtotime((string)($record['expirationTime'] ?? '1970-01-01')) ?: 0) : 0;
         $account = ($record && $expiration > time())
@@ -125,23 +134,43 @@ final class Auth
             ? (int)($domain ? $this->config['domain_token_expire_hours'] : $this->config['owner_token_expire_hours'])
             : max(1, min(1000000, $expireHours));
         $expiration = $expireHours === -1 ? gmmktime(0, 0, 0, 1, 1, 2400) : $now + $hours * 3600;
+        $accessToken = JsonStore::uuid();
+        $refreshToken = JsonStore::uuid();
         $token = [
             'id' => JsonStore::uuid(),
-            'token' => JsonStore::uuid(),
-            'refreshToken' => JsonStore::uuid(),
+            'refreshTokenHash' => hash('sha256', $refreshToken),
             'scope' => $scopes,
             'accountId' => $account['id'],
             'whenCreated' => gmdate('c', $now),
             'expirationTime' => gmdate('c', $expiration)
         ];
-        return $this->store->insert('tokens', $token);
+
+        // Place API keys must remain retrievable for the existing Place API response contract.
+        if (in_array('place', $scopes, true)) {
+            $token['token'] = $accessToken;
+        } else {
+            $token['tokenHash'] = hash('sha256', $accessToken);
+        }
+        $stored = $this->store->insert('tokens', $token);
+
+        // Return the raw credentials only to the issuing request; never persist them.
+        $stored['token'] = $accessToken;
+        $stored['refreshToken'] = $refreshToken;
+        return $stored;
     }
 
     public function tokenForRefresh(string $refreshToken): ?array
     {
-        return $this->store->first('tokens', static fn(array $t): bool =>
-            hash_equals((string)($t['refreshToken'] ?? ''), $refreshToken)
-        );
+        $refreshTokenHash = hash('sha256', $refreshToken);
+        return $this->store->first('tokens', static function (array $record) use ($refreshToken, $refreshTokenHash): bool {
+            $storedHash = (string)($record['refreshTokenHash'] ?? '');
+            if ($storedHash !== '') {
+                return hash_equals($storedHash, $refreshTokenHash);
+            }
+
+            // Backward compatibility for refresh credentials issued before hash-only storage.
+            return hash_equals((string)($record['refreshToken'] ?? ''), $refreshToken);
+        });
     }
 
     public function revokeToken(array $token): bool

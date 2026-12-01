@@ -250,7 +250,7 @@ $router->add('PUT', '/api/v1/domains/{domainId}', static function (array $params
         Http::failure('Badly formatted request');
     }
     $account = $auth->currentAccount();
-    $token = currentAuthToken($store);
+    $token = currentAuthToken($store, $auth);
     $apiKeyAccess = isset($input['api_key']) && isset($domain['apiKey']) &&
         hash_equals((string)$domain['apiKey'], (string)$input['api_key']);
     $isAdmin = $account && DomainService::isAdmin($account);
@@ -427,7 +427,7 @@ $router->add('POST', '/api/v1/domains/{domainId}/field/{fieldname}', static func
         Http::failure('Domain not found', 404);
     }
     $account = $auth->currentAccount();
-    $token = currentAuthToken($store);
+    $token = currentAuthToken($store, $auth);
     $field = $params['fieldname'];
     $map = DomainService::FIELD_MAP;
     $readonly = ['domainId', 'id',
@@ -509,7 +509,7 @@ $router->add('POST', '/api/v1/domains/{domainId}/field/{fieldname}', static func
     Http::success();
 });
 
-function currentAuthToken(JsonStore $store): ?array
+function currentAuthToken(JsonStore $store, Auth $auth): ?array
 {
     $header = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
     if (preg_match('/^Bearer\\s+(.+)$/i', $header, $matches)) {
@@ -520,10 +520,11 @@ function currentAuthToken(JsonStore $store): ?array
         $value = (string)($_GET['access_token'] ?? '');
     }
     if ($value === '') return null;
-    return $store->first('tokens', static fn(array $t): bool =>
-        hash_equals((string)($t['token'] ?? ''), $value) &&
-        (strtotime((string)($t['expirationTime'] ?? '1970-01-01')) ?: 0) > time()
-    );
+    $token = $auth->tokenForBearer($value);
+    if (!$token || (strtotime((string)($token['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
+        return null;
+    }
+    return $token;
 }
 
 function accountInfo(array $account, ?JsonStore $store = null, array $config = []): array
