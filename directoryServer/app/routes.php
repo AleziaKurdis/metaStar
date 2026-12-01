@@ -568,9 +568,7 @@ function tokenInfo(array $token): array
     return [
         'tokenId' => $token['id'],
         'id' => $token['id'],
-        'token' => $token['token'],
         'accountId' => $token['accountId'],
-        'refresh_token' => $token['refreshToken'],
         'scope' => $token['scope'] ?? [],
         'creation_time' => $created ? gmdate('c', $created) : null,
         'creation_time_s' => (string)($created * 1000),
