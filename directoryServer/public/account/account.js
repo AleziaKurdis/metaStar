@@ -211,7 +211,7 @@
         header.appendChild(placeThumbnail(place.thumbnail, 'place-detail-thumbnail'));
         const title = document.createElement('div');
         title.className = 'place-detail-title';
-        title.append(makeText('h3', '', place.displayName || place.name || 'Unnamed place'));
+        title.append(makeText('h3', '', place.name || 'Unnamed place'));
         title.append(makeText('strong', '', Number(place.current_attendance || 0).toLocaleString() + ' users'));
         header.appendChild(title);
         content.appendChild(header);
@@ -245,12 +245,12 @@
         });
         content.appendChild(domainDetails);
         selectedPlace = place;
-        document.getElementById('place-details-title').textContent = place.displayName || place.name || 'Place details';
+        document.getElementById('place-details-title').textContent = place.name || 'Place details';
         document.getElementById('place-details-dialog').showModal();
     }
 
     async function deletePlace(place) {
-        if (!window.confirm('Permanently delete place "' + (place.name || place.displayName || 'Unnamed place') + '" and its place access token?')) return;
+        if (!window.confirm('Permanently delete place "' + (place.name || 'Unnamed place') + '" and its place access token?')) return;
         try {
             await request('../api/v1/user/places/' + encodeURIComponent(place.id || place.placeId), { method: 'DELETE' });
             await loadPlaces();
@@ -337,9 +337,7 @@
             const dialog = document.getElementById('place-editor-dialog');
             if (dialog.dataset.mode === 'edit' && selectedPlace) {
                 const id = encodeURIComponent(selectedPlace.id || selectedPlace.placeId);
-                // The Account editor exposes one name field, so keep the directory's
-                // displayName in sync with name (the list prefers displayName).
-                const changes = { name, displayName: name, description, thumbnail, images, tags, maturity, path: address };
+                const changes = { name, description, thumbnail, images, tags, maturity, path: address };
                 for (const [field, value] of Object.entries(changes)) {
                     await request('../api/v1/places/' + id + '/field/' + field, {
                         method: 'POST', body: JSON.stringify({ set: value })
@@ -390,7 +388,7 @@
             row.appendChild(thumbnail);
 
             const nameCell = document.createElement('td');
-            const name = makeText('button', 'place-name-button', place.displayName || place.name || 'Unnamed place');
+            const name = makeText('button', 'place-name-button', place.name || 'Unnamed place');
             name.type = 'button';
             name.addEventListener('click', () => openPlaceDetails(place));
             nameCell.appendChild(name);
