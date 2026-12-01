@@ -114,9 +114,7 @@ final class Auth
             $record = $this->tokenForBearer($token);
         }
         $expiration = $record ? (strtotime((string)($record['expirationTime'] ?? '1970-01-01')) ?: 0) : 0;
-        $account = ($record && $expiration > time())
-            ? $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($record['accountId'] ?? null))
-            : null;
+        $account = $token !== '' ? $this->accountForBearer($token) : null;
 
         return [
             'authorization_header_present' => $header['value'] !== '',
