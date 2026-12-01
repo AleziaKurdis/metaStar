@@ -150,11 +150,11 @@ final class Auth
             'expirationTime' => gmdate('c', $expiration)
         ];
 
-        // Place API keys must remain retrievable for the existing Place API response contract.
+        // Place API keys remain retrievable for the legacy API contract, but only
+        // their hash and authenticated ciphertext are persisted.
+        $token['tokenHash'] = hash('sha256', $accessToken);
         if (in_array('place', $scopes, true)) {
-            $token['token'] = $accessToken;
-        } else {
-            $token['tokenHash'] = hash('sha256', $accessToken);
+            $token['tokenEncrypted'] = PlaceKeyVault::encrypt($accessToken, $this->config);
         }
         $stored = $this->store->insert('tokens', $token);
 
