@@ -20,7 +20,7 @@ $router->add('GET', '/api/v1/places', static function (array $params, JsonStore 
     $tags = array_values(array_filter(array_map('trim', explode(',', (string)($_GET['tag'] ?? '')))));
     $places = array_values(array_filter($store->all('places'), static function (array $place) use ($query, $maturity, $tags, $store): bool {
         if (($place['visibility'] ?? 'open') !== 'open') return false;
-        if ($query !== '' && stripos((string)($place['name'] ?? '') . ' ' . (string)($place['displayName'] ?? ''), $query) === false) return false;
+        if ($query !== '' && stripos((string)($place['name'] ?? ''), $query) === false) return false;
         if ($maturity !== '' && ($place['maturity'] ?? 'unrated') !== $maturity) return false;
         if ($tags) {
             $placeTags = array_map('strtolower', $place['tags'] ?? []);
@@ -153,7 +153,6 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     $domainId = (string)($input['domainId'] ?? $input['domain_id'] ?? '');
     if ($name === '' || $address === '' || $domainId === '') Http::failure('name, address, and domainId must be specified');
     if (!PlaceService::validateName($name, (int)($config['max_name_length'] ?? 32))) Http::failure('Invalid place name');
-    if (isset($input['displayName']) && !is_string($input['displayName'])) Http::failure('displayName must be a string');
     if (isset($input['description']) && !is_string($input['description'])) Http::failure('description must be a string');
     if (trim((string)($input['description'] ?? '')) === '') Http::failure('description is required');
     if (!PlaceService::validateDescription((string)($input['description'] ?? ''))) Http::failure('description must not exceed 1024 characters');
@@ -171,7 +170,7 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     $token = $auth->createToken($account, ['place'], -1);
     $now = gmdate('c');
     $place = [
-        'id' => JsonStore::uuid(), 'name' => $name, 'displayName' => (string)($input['displayName'] ?? $name),
+        'id' => JsonStore::uuid(), 'name' => $name,
         'description' => (string)($input['description'] ?? ''), 'visibility' => 'open',
         'maturity' => (string)($input['maturity'] ?? 'unrated'), 'tags' => array_values($input['tags'] ?? []), 'domainId' => $domainId,
         'managers' => [$account['username'] ?? ''], 'path' => $address, 'thumbnail' => ($input['thumbnail'] ?? '') !== '' ? $input['thumbnail'] : null, 'images' => array_values($input['images'] ?? []),
@@ -288,7 +287,7 @@ $router->add('POST', '/api/v1/places/{placeId}/field/{fieldname}', static functi
                 if (!$store->first('accounts', static fn(array $a): bool => strcasecmp((string)($a['username'] ?? ''), $username) === 0)) Http::failure('Unknown manager: ' . $username);
             }
         }
-    } elseif (in_array($field, ['name', 'displayName', 'description', 'visibility', 'maturity', 'address', 'path', 'thumbnail', 'current_info'], true)) {
+    } elseif (in_array($field, ['name', 'description', 'visibility', 'maturity', 'address', 'path', 'thumbnail', 'current_info'], true)) {
         if (!is_string($value)) Http::failure($field . ' must be a string');
     }
     if ($field === 'name' && !PlaceService::validateName($value, (int)($config['max_name_length'] ?? 32))) Http::failure('Invalid place name');
