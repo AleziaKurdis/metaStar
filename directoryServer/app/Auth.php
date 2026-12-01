@@ -30,6 +30,13 @@ final class Auth
         if (!$authToken || (strtotime((string)($authToken['expirationTime'] ?? '1970-01-01')) ?: 0) <= time()) {
             return null;
         }
+
+        // Place credentials authorize Place API operations only; they are not user sessions.
+        $scopes = is_array($authToken['scope'] ?? null) ? $authToken['scope'] : [];
+        if (in_array('place', $scopes, true) && !in_array('owner', $scopes, true)) {
+            return null;
+        }
+
         return $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($authToken['accountId'] ?? null));
     }
 
@@ -107,9 +114,7 @@ final class Auth
             $record = $this->tokenForBearer($token);
         }
         $expiration = $record ? (strtotime((string)($record['expirationTime'] ?? '1970-01-01')) ?: 0) : 0;
-        $account = ($record && $expiration > time())
-            ? $this->store->first('accounts', static fn(array $a): bool => ($a['id'] ?? null) === ($record['accountId'] ?? null))
-            : null;
+        $account = $token !== '' ? $this->accountForBearer($token) : null;
 
         return [
             'authorization_header_present' => $header['value'] !== '',

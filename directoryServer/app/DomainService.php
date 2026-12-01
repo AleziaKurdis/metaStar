@@ -34,7 +34,10 @@ final class DomainService
 
     public static function canDomain(array $account, ?array $token, array $domain): bool
     {
-        return $token !== null && in_array('domain', $token['scope'] ?? [], true) &&
+        return $token !== null &&
+            (string)($token['accountId'] ?? '') !== '' &&
+            (string)($token['accountId'] ?? '') === (string)($account['id'] ?? '') &&
+            in_array('domain', $token['scope'] ?? [], true) &&
             self::canSponsor($account, $domain);
     }
 
