@@ -43,7 +43,27 @@ final class PlaceService
         $id = (string)($place['currentAPIKeyTokenId'] ?? '');
         if ($id === '') return null;
         $token = $store->first('tokens', static fn(array $t): bool => ($t['id'] ?? '') === $id);
-        return $token['token'] ?? null;
+        if (!$token) return null;
+
+        $config = $GLOBALS['overte_php_config'] ?? [];
+        $encrypted = (string)($token['tokenEncrypted'] ?? '');
+        if ($encrypted !== '') {
+            return PlaceKeyVault::decrypt($encrypted, $config);
+        }
+
+        // Migrate legacy plaintext Place keys lazily on first use. Until the
+        // operator configures the encryption key, legacy keys remain usable.
+        $legacy = (string)($token['token'] ?? '');
+        if ($legacy === '') return null;
+        $configuredKey = (string)($config['place_api_key_encryption_key'] ?? '');
+        if (preg_match('/^[a-f0-9]{64}$/i', $configuredKey)) {
+            $store->update('tokens', $id, [
+                'token' => null,
+                'tokenHash' => hash('sha256', $legacy),
+                'tokenEncrypted' => PlaceKeyVault::encrypt($legacy, $config)
+            ]);
+        }
+        return $legacy;
     }
 
     public static function info(JsonStore $store, array $place, bool $includeDomain = true): array

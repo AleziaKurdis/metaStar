@@ -7,6 +7,8 @@ declare(strict_types=1);
  */
 $defaults = [
     'storage_path' => dirname(__DIR__) . '/data',
+    // Required for new Place API keys; generate 32 random bytes and store as 64 hex characters.
+    'place_api_key_encryption_key' => '',
     'metaverse_name' => 'My Overte Metaverse',
     'metaverse_nick_name' => 'My Metaverse',
     'metaverse_server_url' => '',

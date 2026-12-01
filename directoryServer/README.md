@@ -232,6 +232,24 @@ The registration page uses the existing public `POST /api/v1/users` endpoint. Re
 
 If the host requires the project root as document root, the included root `.htaccess` forwards requests into `public/` and blocks direct access to private folders. Apache rewrite support is required for that arrangement. If you set the document root directly to `public/`, the root `.htaccess` is not used; `public/.htaccess` still provides the public-directory rewrite and protection rules.
 
+## Place API key encryption
+
+Place API keys must be recoverable by the Directory Server for the existing Overte Place API, so they cannot be stored as one-way hashes alone. The server stores a SHA-256 lookup hash and an AES-256-GCM encrypted copy; the plaintext key is returned only through the existing Place API responses.
+
+Before creating or rotating Place keys, configure `place_api_key_encryption_key` in `config/local.php`:
+
+```php
+'place_api_key_encryption_key' => '64_HEXADECIMAL_CHARACTERS',
+```
+
+Generate a value with:
+
+```sh
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
+
+Keep this secret stable and include it in secure configuration backups. Do not commit the real key. Losing or changing it makes encrypted Place keys unrecoverable; affected Places will need their keys rotated. Existing plaintext Place keys continue to work before configuration is added and are migrated to encrypted storage the first time they are read after the key is configured. New Place key creation and rotation fail closed if the encryption key is missing or invalid.
+
 ## Storage
 
 Collections are JSON arrays stored in `data/`: `accounts.json`, `domains.json`, `places.json`, `tokens.json`, `requests.json`, `sessions.json`, `maintenance.json`, and `scheduled_tasks.json`. Files are created on first write. Back up the complete `data/` directory.
