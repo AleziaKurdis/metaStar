@@ -27,6 +27,13 @@ assert(hash_equals(hash('sha256', $issued['refreshToken']), $stored['refreshToke
 assert(($auth->accountForBearer($issued['token'])['id'] ?? null) === $account['id']);
 assert(($auth->tokenForRefresh($issued['refreshToken'])['id'] ?? null) === $stored['id']);
 
+// Place API keys remain retrievable for the existing Place API contract.
+$placeIssued = $auth->createToken($account, ['place'], -1);
+$placeStored = $store->first('tokens', static fn(array $record): bool => ($record['id'] ?? '') === $placeIssued['id']);
+assert(($placeStored['token'] ?? null) === $placeIssued['token']);
+assert(!array_key_exists('refreshToken', $placeStored));
+assert(hash_equals(hash('sha256', $placeIssued['refreshToken']), $placeStored['refreshTokenHash']));
+
 // Tokens issued before this change remain valid during the transition.
 $legacyAccess = 'legacy-access-token';
 $legacyRefresh = 'legacy-refresh-token';
