@@ -6,7 +6,7 @@ namespace OvertePHP;
 final class PlaceService
 {
     public const FIELD_MAP = [
-        'placeId' => 'id', 'id' => 'id', 'name' => 'name', 'displayName' => 'displayName',
+        'placeId' => 'id', 'id' => 'id', 'name' => 'name',
         'description' => 'description', 'visibility' => 'visibility', 'domainId' => 'domainId',
         'maturity' => 'maturity', 'tags' => 'tags', 'managers' => 'managers',
         'address' => 'path', 'path' => 'path', 'thumbnail' => 'thumbnail', 'images' => 'images',
