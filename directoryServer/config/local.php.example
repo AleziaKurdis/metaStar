@@ -13,6 +13,11 @@ return [
     'ice_directory_id' => 'my-overte-directory',
     'storage_path' => dirname(__DIR__) . '/data',
 
+    // Legacy clients may send access_token in the URL instead of an Authorization header.
+    // Keep true for compatibility; set false after confirming no clients depend on URL tokens.
+    // Authorization: Bearer tokens continue to work when this is false.
+    'allow_query_access_tokens' => true,
+
     // Place API key encryption key: exactly 64 hexadecimal characters (32 random bytes).
     // Generate with: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
     // Existing Places and their API keys do NOT need to be recreated or rotated.
