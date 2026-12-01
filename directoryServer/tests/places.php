@@ -6,6 +6,7 @@ use OvertePHP\Auth;
 use OvertePHP\DomainService;
 use OvertePHP\JsonStore;
 use OvertePHP\PlaceService;
+use OvertePHP\Maintenance;
 
 $dir = sys_get_temp_dir() . '/overte-place-test-' . bin2hex(random_bytes(4));
 $store = new JsonStore($dir);
@@ -28,6 +29,10 @@ $place = [
     'iPAddrOfFirstContact' => '127.0.0.1', 'whenCreated' => gmdate('c'), 'lastActivity' => null
 ];
 $store->insert('places', $place);
+$store->update('places', $place['id'], ['displayName' => 'Legacy duplicate name']);
+Maintenance::run($store, $config, null, true);
+$place = $store->first('places', static fn(array $p): bool => $p['id'] === $place['id']);
+assert($place !== null && !array_key_exists('displayName', $place));
 
 assert(PlaceService::validateName('Place-01.test', 32));
 assert(PlaceService::validateName('Place_Name+01', 32));
