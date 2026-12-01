@@ -113,6 +113,30 @@ final class DomainService
             && filter_var($url, FILTER_VALIDATE_URL) !== false;
     }
 
+    /**
+     * Return the ICE protocol endpoint as a hostname and UDP port.
+     * The port is deliberately independent of the HTTP(S) URL port: the
+     * latter may be TCP 443 while the Overte ICE protocol uses UDP 7337.
+     */
+    public static function effectiveIceServerDetails(array $config): ?array
+    {
+        $url = self::effectiveIceServerUrl($config);
+        if (!self::isValidHttpUrl($url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        $port = filter_var($config['default_ice_server_port'] ?? 7337, FILTER_VALIDATE_INT);
+        if (!is_array($parts) || empty($parts['host']) || $port === false || $port < 1 || $port > 65535) {
+            return null;
+        }
+
+        return [
+            'hostname' => trim((string)$parts['host'], '[]'),
+            'port' => $port
+        ];
+    }
+
     public static function info(array $domain, JsonStore $store, array $config, bool $v1 = true): array
     {
         $created = isset($domain['whenCreated']) ? strtotime((string)$domain['whenCreated']) : false;
