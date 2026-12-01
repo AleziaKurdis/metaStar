@@ -13,6 +13,8 @@ $defaults = [
     'metaverse_nick_name' => 'My Metaverse',
     'metaverse_server_url' => '',
     'default_ice_server_url' => '',
+    // UDP port used by the Overte ICE protocol (independent of HTTPS control port 443).
+    'default_ice_server_port' => 7337,
     // ICE control API is separate from default_ice_server_url (the client-advertised ICE address).
     'ice_control_url' => '',
     'ice_control_ca_file' => '',

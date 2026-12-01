@@ -8,6 +8,8 @@ Add these values to `config/local.php`:
 
 ```php
 'metaverse_server_url' => 'https://directory.example.org',
+'default_ice_server_url' => 'https://ice.example.org',
+'default_ice_server_port' => 7337,
 'ice_control_url' => 'https://ice.example.org',
 'ice_control_ca_file' => dirname(__DIR__) . '/certificates/ice-server.crt',
 'ice_directory_id' => 'my-overte-directory',
@@ -31,18 +33,21 @@ The Directory Server exposes the public ICE address for Domain Server discovery:
 GET /api/v1/ice-server
 ```
 
-The endpoint is public and does not require an access token. It returns the same effective address as the existing metaverse-info response:
+The endpoint is public and does not require an access token. It returns the ICE hostname and UDP protocol port separately. The port is controlled by `default_ice_server_port` (default `7337`) and is independent of any port in the HTTPS URL:
 
 ```json
 {
   "status": "success",
   "data": {
-    "ice_server_url": "https://ice.example.org"
+    "ice_server": {
+      "hostname": "ice.example.org",
+      "port": 7337
+    }
   }
 }
 ```
 
-The value comes from `default_ice_server_url`. If that setting is empty, the Directory Server preserves the existing metaverse-info fallback to `metaverse_server_url`, then to the request host when no public base URL is configured. The endpoint rejects a missing or invalid HTTP(S) URL with HTTP 503.
+The hostname comes from `default_ice_server_url`. If that setting is empty, the Directory Server preserves the existing metaverse-info fallback to `metaverse_server_url`, then to the request host when no public base URL is configured. The endpoint rejects a missing or invalid HTTP(S) URL, or an invalid protocol port, with HTTP 503. The legacy metaverse-info response remains unchanged.
 
 This is the public ICE address used by Overte Domain Servers and clients. It is **not** `ice_control_url`, which is the separate HTTPS control API used by the Directory Server to enroll and synchronize domains. Never expose the ICE enrollment secret or per-directory registration token through this endpoint.
 
