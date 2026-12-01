@@ -21,11 +21,11 @@ $router->add('GET', '/api/v1/metaverse_info', static function (array $params, Js
 });
 
 $router->add('GET', '/api/v1/ice-server', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
-    $iceUrl = DomainService::effectiveIceServerUrl($config);
-    if (!DomainService::isValidHttpUrl($iceUrl)) {
-        Http::failure('ICE server URL is not configured or is not a valid HTTP(S) URL', 503);
+    $iceServer = DomainService::effectiveIceServerDetails($config);
+    if ($iceServer === null) {
+        Http::failure('ICE server host or protocol port is not configured correctly', 503);
     }
-    Http::success(['ice_server_url' => $iceUrl]);
+    Http::success(['ice_server' => $iceServer]);
 });
 
 $router->add('POST', '/oauth/token', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
