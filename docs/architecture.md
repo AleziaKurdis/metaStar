@@ -12,7 +12,7 @@ The standalone Go ICE Server provides Overte's rendezvous/peer-coordination prot
 
 ## Deployment separation
 
-The Directory Server and ICE Server are independent processes and may run on different machines and networks. Multiple Directory Servers should be able to register with one ICE Server. Version 1 intentionally excludes directory federation.
+The Directory Server and ICE Server are independent processes and may run on different machines and networks. Multiple Directory Servers should be able to register with one ICE Server. The initial federation milestone exposes referral metadata and lets administrators maintain a local referral list. Cross-directory synchronization, shared identity, and automatic propagation remain out of scope.
 
 ## Compatibility requirement
 

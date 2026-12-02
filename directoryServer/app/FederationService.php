@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+namespace OvertePHP;
+
+use RuntimeException;
+
+final class FederationService
+{
+    public static function normalizeReferralUrl(string $url): string
+    {
+        $url = trim($url);
+        if ($url === '' || strlen($url) > 2048) {
+            throw new RuntimeException('Enter a valid Directory Server URL.');
+        }
+        $parts = parse_url($url);
+        if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https' ||
+            empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) ||
+            isset($parts['query']) || isset($parts['fragment']) ||
+            (isset($parts['port']) && (int)$parts['port'] !== 443)) {
+            throw new RuntimeException('Referral URLs must use HTTPS on the standard port, without credentials, query strings or fragments.');
+        }
+        $host = strtolower(rtrim((string)$parts['host'], '.'));
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
+            throw new RuntimeException('Referral URLs must use a public DNS hostname.');
+        }
+        $path = rtrim((string)($parts['path'] ?? ''), '/');
+        if (str_contains($path, '..') || str_contains($path, chr(92))) {
+            throw new RuntimeException('The referral URL path is invalid.');
+        }
+        return 'https://' . $host . $path;
+    }
+
+    public static function fetchMetaverseInfo(string $url): array
+    {
+        $url = self::normalizeReferralUrl($url);
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The cURL extension is required to contact referral servers.');
+        }
+        $host = (string)parse_url($url, PHP_URL_HOST);
+        $addresses = gethostbynamel($host);
+        if (!is_array($addresses) || !$addresses) {
+            throw new RuntimeException('The referral hostname did not resolve to an IPv4 address.');
+        }
+        $publicAddresses = [];
+        foreach ($addresses as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                $publicAddresses[] = $address;
+            }
+        }
+        if (!$publicAddresses) {
+            throw new RuntimeException('The referral hostname resolves only to private or reserved addresses.');
+        }
+        $curl = curl_init($url . '/api/v1/metaverse_info');
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            CURLOPT_RESOLVE => array_map(static fn(string $ip): string => $host . ':443:' . $ip, $publicAddresses),
+        ]);
+        $response = curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if (!is_string($response) || $status !== 200) {
+            throw new RuntimeException('Unable to retrieve metaverse information from the referral server' . ($error !== '' ? ': ' . $error : '.'));
+        }
+        $decoded = json_decode($response, true);
+        $data = is_array($decoded) ? ($decoded['data'] ?? null) : null;
+        if (($decoded['status'] ?? '') !== 'success' || !is_array($data) ||
+            !isset($data['metaverse_name']) || !is_string($data['metaverse_name'])) {
+            throw new RuntimeException('The referral server returned an invalid metaverse_info response.');
+        }
+        return $data;
+    }
+}

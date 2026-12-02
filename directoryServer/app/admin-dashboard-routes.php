@@ -6,6 +6,7 @@ use OvertePHP\Http;
 use OvertePHP\IceRegistrationService;
 use OvertePHP\JsonStore;
 use OvertePHP\PlaceService;
+use OvertePHP\FederationService;
 
 /** @var \OvertePHP\Router $router */
 
@@ -106,6 +107,60 @@ $router->add('GET', '/api/v1/admin/domains', static function (array $params, Jso
         'domains' => array_map(static fn(array $domain): array => DomainService::info($domain, $store, $config), $domains),
         'pagination' => ['page' => $page, 'per_page' => $perPage, 'total' => $total]
     ]);
+});
+
+
+$router->add('GET', '/api/v1/admin/federation/referrals', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $referrals = [];
+    foreach ($store->all('federation_referrals') as $referral) {
+        try {
+            $metadata = FederationService::fetchMetaverseInfo((string)($referral['url'] ?? ''));
+            $referrals[] = [
+                'id' => (string)($referral['id'] ?? ''),
+                'url' => (string)($referral['url'] ?? ''),
+                'status' => 'online',
+                'metaverse_name' => (string)($metadata['metaverse_name'] ?? ''),
+                'metaverse_nick_name' => (string)($metadata['metaverse_nick_name'] ?? ''),
+                'metaverse_description' => (string)($metadata['metaverse_description'] ?? ''),
+                'default_place' => (string)($metadata['default_place'] ?? ''),
+            ];
+        } catch (\Throwable $error) {
+            $referrals[] = [
+                'id' => (string)($referral['id'] ?? ''),
+                'url' => (string)($referral['url'] ?? ''),
+                'status' => 'unavailable',
+                'error' => $error->getMessage(),
+            ];
+        }
+    }
+    Http::success(['referrals' => $referrals]);
+});
+
+$router->add('POST', '/api/v1/admin/federation/referrals', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $body = Http::body();
+    try {
+        $url = FederationService::normalizeReferralUrl((string)($body['url'] ?? ''));
+        if ($store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url)) {
+            Http::failure('This referral is already registered.', 409);
+        }
+        FederationService::fetchMetaverseInfo($url);
+        $record = $store->insert('federation_referrals', [
+            'id' => JsonStore::uuid(), 'url' => $url, 'whenCreated' => gmdate('c')
+        ]);
+        Http::success(['referral' => $record]);
+    } catch (\Throwable $error) {
+        Http::failure($error->getMessage(), 400);
+    }
+});
+
+$router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    if (!$store->delete('federation_referrals', (string)$params['referralId'])) {
+        Http::failure('Referral not found.', 404);
+    }
+    Http::success(['deleted' => true]);
 });
 
 $router->add('GET', '/api/v1/admin/ice/status', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {

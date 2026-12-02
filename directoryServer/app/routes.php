@@ -589,6 +589,8 @@ function metaverseInfo(array $config): never
     $data = [
         'metaverse_name' => $config['metaverse_name'],
         'metaverse_nick_name' => $config['metaverse_nick_name'],
+        'metaverse_description' => (string)($config['metaverse_description'] ?? ''),
+        'default_place' => (string)($config['default_place'] ?? ''),
         'metaverse_url' => rtrim($baseUrl, '/'),
         'ice_server_url' => $iceUrl,
         'metaverse_server_version' => $config['server_version']
