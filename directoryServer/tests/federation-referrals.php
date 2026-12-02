@@ -112,7 +112,32 @@ foreach (glob($storage . '-legacy' . DIRECTORY_SEPARATOR . '*') ?: [] as $file) 
 }
 @rmdir($storage . '-legacy');
 
-$publicList = FederationService::publicFederationList($store->all('federation'));
+// Verify sequence ordering, circular windows, radius defaults, and public-field filtering.
+$windowEntries = [
+    ['node' => 'https://node-c.example.org', 'sequence' => 30, 'name' => 'C'],
+    ['node' => 'https://node-a.example.org', 'sequence' => 10, 'name' => 'A'],
+    ['node' => 'https://node-e.example.org', 'sequence' => 50, 'name' => 'E'],
+    ['node' => 'https://node-b.example.org', 'sequence' => 20, 'name' => 'B'],
+    ['node' => 'https://node-d.example.org', 'sequence' => 40, 'name' => 'D'],
+];
+$orderedWindow = FederationService::publicFederationList($windowEntries, 'https://node-a.example.org', 1);
+if (array_column($orderedWindow, 'name') !== ['E', 'A', 'B']) {
+    throw new RuntimeException('The radius-one federation window was not sorted and wrapped circularly.');
+}
+$fullWindow = FederationService::publicFederationList($windowEntries, 'https://node-a.example.org', 10);
+if (array_column($fullWindow, 'name') !== ['A', 'B', 'C', 'D', 'E']) {
+    throw new RuntimeException('A radius larger than the list did not return the complete sorted list.');
+}
+$zeroRadius = FederationService::publicFederationList($windowEntries, 'https://node-a.example.org', 0);
+if (array_column($zeroRadius, 'name') !== ['A']) {
+    throw new RuntimeException('A zero radius did not return only the current Directory Server.');
+}
+$missingCurrent = FederationService::publicFederationList($windowEntries, 'https://missing.example.org', 1);
+if (count($missingCurrent) !== 5) {
+    throw new RuntimeException('A missing current Directory Server did not safely return the full list.');
+}
+
+$publicList = FederationService::publicFederationList($store->all('federation'), 'https://local.example.org/server');
 if (count($publicList) !== 1 || array_keys($publicList[0]) !== ['node', 'name', 'description', 'default_place'] ||
     $publicList[0]['node'] !== 'https://local.example.org/server') {
     throw new RuntimeException('The public Federation List did not expose the expected fields.');
