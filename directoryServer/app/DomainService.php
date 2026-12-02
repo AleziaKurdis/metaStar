@@ -137,6 +137,25 @@ final class DomainService
         ];
     }
 
+    /**
+     * Return the advertised ICE endpoint in the Iamus-compatible host:UDP-port format.
+     * The scheme and any TCP port on the configured HTTPS URL are intentionally omitted.
+     */
+    public static function effectiveIceServerAddress(array $config): ?string
+    {
+        $details = self::effectiveIceServerDetails($config);
+        if ($details === null) {
+            return null;
+        }
+
+        $hostname = (string)$details['hostname'];
+        if (str_contains($hostname, ':')) {
+            $hostname = '[' . trim($hostname, '[]') . ']';
+        }
+
+        return $hostname . ':' . (int)$details['port'];
+    }
+
     public static function info(array $domain, JsonStore $store, array $config, bool $v1 = true): array
     {
         $created = isset($domain['whenCreated']) ? strtotime((string)$domain['whenCreated']) : false;
