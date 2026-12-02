@@ -142,6 +142,9 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
     $body = Http::body();
     try {
         $url = FederationService::normalizeReferralUrl((string)($body['url'] ?? ''));
+        if (FederationService::isCurrentDirectoryServer($url, $config)) {
+            Http::failure('You cannot refer this Directory Server to itself.', 400);
+        }
         if ($store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url)) {
             Http::failure('This referral is already registered.', 409);
         }
