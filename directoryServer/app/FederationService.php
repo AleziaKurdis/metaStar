@@ -79,7 +79,6 @@ final class FederationService
         }
         return $result;
     }
-
     public static function normalizeReferralUrl(string $url): string
     {
         $url = trim($url);
