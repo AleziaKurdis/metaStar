@@ -9,6 +9,7 @@ use OvertePHP\ProfileService;
 use OvertePHP\MaintenanceScheduler;
 use OvertePHP\LoginRateLimiter;
 use OvertePHP\Logger;
+use OvertePHP\FederationService;
 
 /** @var Router $router */
 require __DIR__ . '/domain-compat-routes.php';
@@ -389,6 +390,7 @@ $router->add('PUT', '/api/v1/domains/{domainId}', static function (array $params
     $updated = $store->update('domains', $domain['id'], $changes) ?? $domain;
     // Queue due cross-service work locally; the heartbeat response never waits on ICE.
     MaintenanceScheduler::onDomainHeartbeat($store, $config);
+    FederationService::propagationProcess($store, $config);
     Http::success(['domain' => DomainService::info($updated, $store, $config)]);
 });
 

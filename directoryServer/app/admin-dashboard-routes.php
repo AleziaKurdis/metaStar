@@ -110,6 +110,17 @@ $router->add('GET', '/api/v1/admin/domains', static function (array $params, Jso
 });
 
 
+$router->add('GET', '/api/v1/federation', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
+    Http::json(FederationService::publicFederationList($store->all('federation')));
+});
+
+$router->add('GET', '/api/v1/admin/federation', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $entries = $store->all('federation');
+    usort($entries, static fn(array $a, array $b): int => strcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? '')));
+    Http::success(['federation' => $entries]);
+});
+
 $router->add('GET', '/api/v1/federation/referral', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     Http::success([
         'referrals' => FederationService::publicReferralUrls($store->all('federation_referrals'))
