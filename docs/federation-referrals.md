@@ -23,6 +23,24 @@ The referral list stores the remote base URL. Remote metaverse name, nickname, d
 
 Remote lookups reject private/reserved IPv4 destinations, disable redirects, validate TLS certificates, and use short connection and request timeouts. This is intended to prevent the referral feature from becoming an arbitrary internal-network request proxy.
 
+## Public referral discovery
+
+`GET /api/v1/federation/referral` is publicly accessible and returns the URLs in this Directory Server's local referral list:
+
+```json
+{
+    "status": "success",
+    "data": {
+        "referrals": [
+            "https://directory-one.example",
+            "https://directory-two.example"
+        ]
+    }
+}
+```
+
+Only referral URLs are exposed. Local referral IDs, creation timestamps, and remote metaverse metadata are not included. The endpoint reads the local list directly and does not contact the referred servers, so unavailable referrals remain discoverable for moderation and contact purposes.
+
 ## Not included
 
 - Account, domain, Place, or presence synchronization.
