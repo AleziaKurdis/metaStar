@@ -593,7 +593,8 @@ function metaverseInfo(array $config): never
         'metaverse_description' => (string)($config['metaverse_description'] ?? ''),
         'default_place' => (string)($config['default_place'] ?? ''),
         'metaverse_url' => rtrim($baseUrl, '/'),
-        'ice_server_url' => $iceUrl,
+        // Iamus exposes the advertised ICE endpoint as hostname:UDP-port, without a URL scheme.
+        'ice_server_url' => DomainService::effectiveIceServerAddress($config),
         'metaverse_server_version' => $config['server_version']
     ];
 
