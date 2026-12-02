@@ -27,4 +27,23 @@ foreach ($invalidUrls as $url) {
     throw new RuntimeException('An unsafe referral URL was accepted: ' . $url);
 }
 
+$selfUrl = 'https://galaxy.example.org';
+$selfConfig = ['metaverse_server_url' => $selfUrl];
+$selfReferralVariants = [
+    'https://galaxy.example.org',
+    'https://GALAXY.example.org/',
+    'https://galaxy.example.org:443/',
+];
+foreach ($selfReferralVariants as $url) {
+    if (!FederationService::isCurrentDirectoryServer($url, $selfConfig)) {
+        throw new RuntimeException('The current Directory Server was not recognized as a self-referral: ' . $url);
+    }
+}
+if (FederationService::isCurrentDirectoryServer('https://other.example.org', $selfConfig)) {
+    throw new RuntimeException('A different Directory Server was incorrectly identified as self.');
+}
+if (FederationService::isCurrentDirectoryServer('https://galaxy.example.org/other', $selfConfig)) {
+    throw new RuntimeException('A different deployment path was incorrectly identified as self.');
+}
+
 echo "Federation referral validation tests passed.\n";
