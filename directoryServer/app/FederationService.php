@@ -32,6 +32,25 @@ final class FederationService
     }
 
     /**
+     * Return only the distinct, non-empty referral URLs for public discovery.
+     * Local referral metadata such as IDs and creation timestamps is not exposed.
+     */
+    public static function publicReferralUrls(array $referrals): array
+    {
+        $urls = [];
+        foreach ($referrals as $referral) {
+            if (!is_array($referral)) {
+                continue;
+            }
+            $url = $referral['url'] ?? null;
+            if (is_string($url) && trim($url) !== '') {
+                $urls[] = $url;
+            }
+        }
+        return array_values(array_unique($urls));
+    }
+
+    /**
      * Prevent this Directory Server from being added as its own federation referral.
      * Compare canonical HTTPS host and deployment path, ignoring a trailing slash
      * and the explicitly default HTTPS port.
