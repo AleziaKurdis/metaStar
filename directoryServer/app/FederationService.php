@@ -7,6 +7,78 @@ use RuntimeException;
 
 final class FederationService
 {
+    /**
+     * Heartbeat entry point for federation propagation.
+     * The first stage maintains this Directory Server's own Federation List record.
+     * TimerLoopPropagation will be added as the next stage.
+     */
+    public static function propagationProcess(JsonStore $store, array $config, ?int $now = null): array
+    {
+        return self::manageCurrentDirectory($store, $config, $now);
+    }
+
+    /**
+     * Insert or refresh the local Directory Server entry.
+     * The timestamp changes only when one of the advertised fields changes.
+     */
+    public static function manageCurrentDirectory(JsonStore $store, array $config, ?int $now = null): array
+    {
+        $now ??= time();
+        $current = [
+            'node' => rtrim(DomainService::metaverseBaseUrl($config), '/'),
+            'name' => (string)($config['metaverse_name'] ?? ''),
+            'description' => (string)($config['metaverse_description'] ?? ''),
+            'default_place' => (string)($config['default_place'] ?? ''),
+        ];
+        if ($current['node'] === '') {
+            throw new RuntimeException('The current Directory Server URL is not configured.');
+        }
+
+        $existing = $store->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === $current['node']);
+        if ($existing === null) {
+            $record = array_merge(['id' => JsonStore::uuid()], $current, [
+                'whenModified' => gmdate('c', $now),
+            ]);
+            $store->insert('federation', $record);
+            return ['action' => 'added', 'entry' => $record];
+        }
+
+        $changed = false;
+        foreach ($current as $field => $value) {
+            if ((string)($existing[$field] ?? '') !== $value) {
+                $changed = true;
+                break;
+            }
+        }
+        if (!$changed) {
+            return ['action' => 'unchanged', 'entry' => $existing];
+        }
+
+        $updated = $store->update('federation', (string)$existing['id'], array_merge($current, [
+            'whenModified' => gmdate('c', $now),
+        ]));
+        return ['action' => 'updated', 'entry' => $updated ?? array_merge($existing, $current)];
+    }
+
+    /**
+     * Public federation data deliberately excludes local storage IDs and timestamps.
+     */
+    public static function publicFederationList(array $entries): array
+    {
+        $result = [];
+        foreach ($entries as $entry) {
+            if (!is_array($entry) || !isset($entry['node']) || !is_string($entry['node']) || trim($entry['node']) === '') {
+                continue;
+            }
+            $result[] = [
+                'node' => (string)$entry['node'],
+                'name' => (string)($entry['name'] ?? ''),
+                'description' => (string)($entry['description'] ?? ''),
+                'default_place' => (string)($entry['default_place'] ?? ''),
+            ];
+        }
+        return $result;
+    }
     public static function normalizeReferralUrl(string $url): string
     {
         $url = trim($url);
