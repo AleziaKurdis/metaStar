@@ -68,13 +68,11 @@ $config = [
     'default_place' => 'Welcome',
 ];
 $added = FederationService::propagationProcess($store, $config, 1700000000);
-if (($added['action'] ?? '') !== 'added' ||
-    ($added['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
-    throw new RuntimeException('The current Directory Server was not added with its expected timestamp.');
+if (($added['action'] ?? '') !== 'added' || ($added['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
+    throw new RuntimeException('The current Directory Server was not added with the expected timestamp.');
 }
 $unchanged = FederationService::propagationProcess($store, $config, 1700000100);
-if (($unchanged['action'] ?? '') !== 'unchanged' ||
-    ($unchanged['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
+if (($unchanged['action'] ?? '') !== 'unchanged' || ($unchanged['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
     throw new RuntimeException('An unchanged Directory Server entry had its timestamp refreshed.');
 }
 $config['metaverse_description'] = 'Updated description';
@@ -84,7 +82,6 @@ if (($updated['action'] ?? '') !== 'updated' ||
     ($updated['entry']['whenModified'] ?? '') !== gmdate('c', 1700000200)) {
     throw new RuntimeException('Changed Directory Server data was not updated with a new timestamp.');
 }
-
 $publicList = FederationService::publicFederationList($store->all('federation'));
 if (count($publicList) !== 1 || array_keys($publicList[0]) !== ['node', 'name', 'description', 'default_place'] ||
     $publicList[0]['node'] !== 'https://local.example.org/server') {
