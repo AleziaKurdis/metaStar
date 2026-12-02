@@ -56,9 +56,11 @@
 
 /* Federation referrals */
 .federation-panel{padding:22px}
-.federation-add-form{display:flex;align-items:end;gap:14px;margin:18px 0}
-.federation-add-form .editor-field{flex:1;margin:0}
-.federation-add-form button{white-space:nowrap}
+.federation-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:14px;margin:18px 0}
+.federation-add-form .editor-field{min-width:0;margin:0}
+.federation-add-form button{white-space:nowrap;align-self:start;margin-top:20px}
+.federation-feedback{margin:12px 0;color:var(--muted);font-size:12px;line-height:1.5}
+#federationSection>.federation-panel+.federation-panel{margin-top:22px}
 .federation-referral-list{display:grid;gap:12px;margin-top:16px}
 .federation-referral{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:16px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
 .federation-referral-details{min-width:0;display:grid;gap:7px}
@@ -66,7 +68,7 @@
 .federation-referral-details a{color:var(--accent);overflow-wrap:anywhere;font-size:12px}
 .federation-referral-details p{margin:0;overflow-wrap:anywhere;line-height:1.5}
 .federation-referral .pill{width:max-content}
-@media(max-width:650px){.federation-add-form,.federation-referral{align-items:stretch;flex-direction:column}.federation-add-form button{width:100%}.federation-referral>button{align-self:flex-start}}
+@media(max-width:650px){.federation-add-form{grid-template-columns:1fr}.federation-add-form button{width:100%;margin-top:0}.federation-referral{align-items:stretch;flex-direction:column}.federation-referral>button{align-self:flex-start}}
 
 /* Shared management table styling for referrals and future Federation entries. */
 .management-table{min-width:1050px}
