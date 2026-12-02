@@ -119,6 +119,8 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
             $referrals[] = [
                 'id' => (string)($referral['id'] ?? ''),
                 'url' => (string)($referral['url'] ?? ''),
+                'when_created' => (string)($referral['whenCreated'] ?? ''),
+                'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
                 'status' => 'online',
                 'metaverse_name' => (string)($metadata['metaverse_name'] ?? ''),
                 'metaverse_nick_name' => (string)($metadata['metaverse_nick_name'] ?? ''),
@@ -129,6 +131,8 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
             $referrals[] = [
                 'id' => (string)($referral['id'] ?? ''),
                 'url' => (string)($referral['url'] ?? ''),
+                'when_created' => (string)($referral['whenCreated'] ?? ''),
+                'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
                 'status' => 'unavailable',
                 'error' => $error->getMessage(),
             ];
