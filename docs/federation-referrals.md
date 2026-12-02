@@ -41,9 +41,36 @@ Remote lookups reject private/reserved IPv4 destinations, disable redirects, val
 
 Only referral URLs are exposed. Local referral IDs, creation timestamps, and remote metaverse metadata are not included. The endpoint reads the local list directly and does not contact the referred servers, so unavailable referrals remain discoverable for moderation and contact purposes.
 
+## Local Federation List
+
+A domain heartbeat calls the local `propagationProcess`. Its first stage, `manageCurrentDirectory`, maintains this Directory Server's own entry in the `federation` collection:
+
+- `node`: this Directory Server's public base URL.
+- `name`: the configured metaverse name.
+- `description`: the configured metaverse description.
+- `default_place`: the configured default Place.
+- `whenModified`: UTC timestamp of the last insertion or metadata change.
+
+A missing entry is inserted. An existing entry is updated, including its timestamp, only when one of the four advertised values changes. An unchanged entry keeps its existing timestamp. This stage performs local storage operations only; the later `TimerLoopPropagation` stage is not implemented yet.
+
+The administrator Federation section displays the stored Federation List locally. It does not fetch remote metadata for these entries or trigger propagation.
+
+The public `GET /api/v1/federation` endpoint returns an array of objects containing only `node`, `name`, `description`, and `default_place`. Internal IDs and `whenModified` are not exposed:
+
+```json
+[
+    {
+        "node": "https://directory-one.example",
+        "name": "Directory One",
+        "description": "A directory server.",
+        "default_place": "Welcome"
+    }
+]
+```
+
 ## Not included
 
 - Account, domain, Place, or presence synchronization.
 - Automatic referral discovery or reciprocal trust.
-- Federation propagation or shared identity.
+- Timer-based propagation to other Federation List members (the future `TimerLoopPropagation` stage).
 - Changes to Overte clients or Domain Servers.
