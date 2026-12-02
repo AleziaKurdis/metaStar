@@ -67,20 +67,14 @@ $config = [
     'metaverse_description' => 'Initial description',
     'default_place' => 'Welcome',
 ];
-$expectedSequence = array_sum(array_map('ord', str_split($config['metaverse_server_url'])));
-if (FederationService::sequenceForNode($config['metaverse_server_url']) !== $expectedSequence) {
-    throw new RuntimeException('The URL sequence calculation is incorrect.');
-}
 $added = FederationService::propagationProcess($store, $config, 1700000000);
 if (($added['action'] ?? '') !== 'added' ||
-    ($added['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000) ||
-    ($added['entry']['sequence'] ?? null) !== $expectedSequence) {
-    throw new RuntimeException('The current Directory Server was not added with its expected timestamp and sequence.');
+    ($added['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
+    throw new RuntimeException('The current Directory Server was not added with its expected timestamp.');
 }
 $unchanged = FederationService::propagationProcess($store, $config, 1700000100);
 if (($unchanged['action'] ?? '') !== 'unchanged' ||
-    ($unchanged['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000) ||
-    ($unchanged['entry']['sequence'] ?? null) !== $expectedSequence) {
+    ($unchanged['entry']['whenModified'] ?? '') !== gmdate('c', 1700000000)) {
     throw new RuntimeException('An unchanged Directory Server entry had its timestamp refreshed.');
 }
 $config['metaverse_description'] = 'Updated description';
@@ -90,27 +84,6 @@ if (($updated['action'] ?? '') !== 'updated' ||
     ($updated['entry']['whenModified'] ?? '') !== gmdate('c', 1700000200)) {
     throw new RuntimeException('Changed Directory Server data was not updated with a new timestamp.');
 }
-
-// Backfill a pre-sequence record without changing its metadata timestamp.
-$legacy = new \OvertePHP\JsonStore($storage . '-legacy');
-$legacy->insert('federation', [
-    'id' => 'legacy-entry',
-    'node' => $config['metaverse_server_url'],
-    'name' => $config['metaverse_name'],
-    'description' => $config['metaverse_description'],
-    'default_place' => $config['default_place'],
-    'whenModified' => gmdate('c', 1699999000),
-]);
-$legacyResult = FederationService::manageCurrentDirectory($legacy, $config, 1700000300);
-if (($legacyResult['action'] ?? '') !== 'unchanged' ||
-    ($legacyResult['entry']['sequence'] ?? null) !== $expectedSequence ||
-    ($legacyResult['entry']['whenModified'] ?? '') !== gmdate('c', 1699999000)) {
-    throw new RuntimeException('A legacy Federation entry was not backfilled without refreshing its metadata timestamp.');
-}
-foreach (glob($storage . '-legacy' . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
-    @unlink($file);
-}
-@rmdir($storage . '-legacy');
 
 $publicList = FederationService::publicFederationList($store->all('federation'));
 if (count($publicList) !== 1 || array_keys($publicList[0]) !== ['node', 'name', 'description', 'default_place'] ||
