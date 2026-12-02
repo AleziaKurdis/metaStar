@@ -856,9 +856,7 @@
             nameCell.textContent = referral.metaverse_name || (referral.status === 'unavailable' ? 'Unavailable' : '—');
 
             const descriptionCell = document.createElement('td');
-            const fullDescription = referral.metaverse_description || (referral.status === 'unavailable'
-                ? (referral.error || 'Remote information unavailable.')
-                : '');
+            const fullDescription = referral.metaverse_description || '';
             descriptionCell.className = 'federation-description-cell';
             descriptionCell.textContent = fullDescription.length > 100
                 ? fullDescription.slice(0, 100) + '...'
