@@ -82,57 +82,15 @@ final class FederationService
     }
 
     /**
-     * Return a circular, sequence-ordered window centered on this Directory Server.
-     * The internal sequence and storage metadata are never exposed publicly.
+     * Public federation data deliberately excludes local storage IDs and timestamps.
      */
-    public static function publicFederationList(array $entries, string $currentNode, int $radius = 10): array
-    {
-        $entries = array_values(array_filter($entries, static fn($entry): bool =>
-            is_array($entry) && isset($entry['node']) && is_string($entry['node']) && trim($entry['node']) !== ''
-        ));
-
-        usort($entries, static function (array $a, array $b): int {
-            $sequenceA = (int)($a['sequence'] ?? self::sequenceForNode((string)$a['node']));
-            $sequenceB = (int)($b['sequence'] ?? self::sequenceForNode((string)$b['node']));
-            $bySequence = $sequenceA <=> $sequenceB;
-            return $bySequence !== 0 ? $bySequence : strcmp((string)$a['node'], (string)$b['node']);
-        });
-
-        $count = count($entries);
-        if ($count === 0 || $radius >= intdiv($count, 2)) {
-            return self::publicFederationEntries($entries);
-        }
-
-        $currentIndex = null;
-        foreach ($entries as $index => $entry) {
-            if ((string)$entry['node'] === $currentNode) {
-                $currentIndex = $index;
-                break;
-            }
-        }
-
-        // The local entry is normally maintained by the heartbeat process.
-        // If it is absent, avoid returning an arbitrary partial federation window.
-        if ($currentIndex === null) {
-            return self::publicFederationEntries($entries);
-        }
-
-        $window = [];
-        for ($offset = -$radius; $offset <= $radius; $offset++) {
-            $index = ($currentIndex + $offset + $count) % $count;
-            $window[] = $entries[$index];
-        }
-
-        return self::publicFederationEntries($window);
-    }
-
-    /**
-     * Strip internal fields from Federation List records before public output.
-     */
-    private static function publicFederationEntries(array $entries): array
+    public static function publicFederationList(array $entries): array
     {
         $result = [];
         foreach ($entries as $entry) {
+            if (!is_array($entry) || !isset($entry['node']) || !is_string($entry['node']) || trim($entry['node']) === '') {
+                continue;
+            }
             $result[] = [
                 'node' => (string)$entry['node'],
                 'name' => (string)($entry['name'] ?? ''),
@@ -142,6 +100,7 @@ final class FederationService
         }
         return $result;
     }
+
     public static function normalizeReferralUrl(string $url): string
     {
         $url = trim($url);
