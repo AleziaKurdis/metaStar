@@ -8,6 +8,7 @@ use OvertePHP\AccountActivity;
 use OvertePHP\ProfileService;
 use OvertePHP\MaintenanceScheduler;
 use OvertePHP\LoginRateLimiter;
+use OvertePHP\Logger;
 
 /** @var Router $router */
 require __DIR__ . '/domain-compat-routes.php';
