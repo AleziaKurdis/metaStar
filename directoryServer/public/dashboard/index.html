@@ -93,9 +93,9 @@
 
 
             <section class="section-view hidden" id="federationSection">
-                <div class="section-toolbar"><p class="muted">Manage trusted metaverse referrals. Remote information is retrieved from each server's public metaverse_info endpoint.</p></div>
+                <div class="section-toolbar"><p class="muted">Manage trusted directory server referrals.</p></div>
                 <article class="panel federation-panel">
-                    <div class="panel-heading"><div><h3>Federation referrals</h3><p class="muted">Add another Directory Server to your federation list.</p></div></div>
+                    <div class="panel-heading"><div><h3>Federation referrals</h3><p class="muted">Refer another Directory Server to the federation.</p></div></div>
                     <form id="federationAddForm" class="federation-add-form">
                         <label class="editor-field" for="federationReferralUrl">Directory Server URL
                             <input id="federationReferralUrl" type="url" required placeholder="https://directory.example.org/server">
@@ -103,8 +103,8 @@
                         </label>
                         <button class="primary-button" id="federationAddButton" type="submit">Add referral</button>
                     </form>
-                    <div id="federationNotice" class="ice-notice" role="status">Loading referrals…</div>
-                    <div id="federationReferralList" class="federation-referral-list"><p class="muted">Select Federation to load referrals.</p></div>
+                    <div id="federationNotice" class="ice-notice" role="status" hidden></div>
+                    <div id="federationReferralList" class="federation-referral-list"></div>
                 </article>
             </section>
 
