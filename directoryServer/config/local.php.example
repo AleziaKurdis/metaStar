@@ -2,6 +2,10 @@
 return [
     'metaverse_name' => 'My Overte Metaverse',
     'metaverse_nick_name' => 'My Metaverse',
+    // Optional public description displayed by other directories in a federation.
+    'metaverse_description' => 'A short description of this metaverse.',
+    // Optional default landing Place name or URL advertised in metaverse_info.
+    'default_place' => '',
     'metaverse_server_url' => 'https://metaverse.example.com',
     'default_ice_server_url' => 'https://ice.example.com',
     // Separate HTTPS control endpoint used by the Directory Server CLI sync.
