@@ -18,6 +18,18 @@ final class FederationService
     }
 
     /**
+     * Deterministic ordering value: sum of the ASCII byte values in the URL.
+     */
+    public static function sequenceForNode(string $node): int
+    {
+        $sequence = 0;
+        foreach (str_split($node) as $character) {
+            $sequence += ord($character);
+        }
+        return $sequence;
+    }
+
+    /**
      * Insert or refresh the local Directory Server entry.
      * The timestamp changes only when one of the advertised fields changes.
      */
@@ -30,6 +42,7 @@ final class FederationService
             'description' => (string)($config['metaverse_description'] ?? ''),
             'default_place' => (string)($config['default_place'] ?? ''),
         ];
+        $sequence = self::sequenceForNode($current['node']);
         if ($current['node'] === '') {
             throw new RuntimeException('The current Directory Server URL is not configured.');
         }
@@ -37,10 +50,18 @@ final class FederationService
         $existing = $store->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === $current['node']);
         if ($existing === null) {
             $record = array_merge(['id' => JsonStore::uuid()], $current, [
+                'sequence' => $sequence,
                 'whenModified' => gmdate('c', $now),
             ]);
             $store->insert('federation', $record);
             return ['action' => 'added', 'entry' => $record];
+        }
+
+        // Backfill sequence for records created before this field was introduced.
+        // This internal index does not represent a change to the advertised metadata.
+        if ((int)($existing['sequence'] ?? -1) !== $sequence) {
+            $store->update('federation', (string)$existing['id'], ['sequence' => $sequence]);
+            $existing['sequence'] = $sequence;
         }
 
         $changed = false;
