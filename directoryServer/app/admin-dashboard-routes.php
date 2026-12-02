@@ -110,6 +110,12 @@ $router->add('GET', '/api/v1/admin/domains', static function (array $params, Jso
 });
 
 
+$router->add('GET', '/api/v1/federation/referral', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
+    Http::success([
+        'referrals' => FederationService::publicReferralUrls($store->all('federation_referrals'))
+    ]);
+});
+
 $router->add('GET', '/api/v1/admin/federation/referrals', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
     $requireDashboardAdmin($auth);
     $referrals = [];
