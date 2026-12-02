@@ -1004,8 +1004,9 @@
             if (section === 'domains') await loadDomains();
             if (section === 'places') await loadPlaces();
             if (section === 'ice') await loadIceStatus();
-            if (section === 'federation') await loadFederationReferrals();
-            if (section === 'federation') await loadFederationList();
+            if (section === 'federation') {
+                await Promise.all([loadFederationReferrals(), loadFederationList()]);
+            }
         } catch (error) {
             if (/not logged in|unauthorized|administrator/i.test(error.message)) logout();
             else showMessage(error.message);
