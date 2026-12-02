@@ -111,7 +111,16 @@ $router->add('GET', '/api/v1/admin/domains', static function (array $params, Jso
 
 
 $router->add('GET', '/api/v1/federation', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
-    Http::json(FederationService::publicFederationList($store->all('federation')));
+    $radiusValue = $_GET['radius'] ?? 10;
+    if (!is_string($radiusValue) && !is_int($radiusValue)) {
+        Http::failure('The radius parameter must be a non-negative integer.', 400);
+    }
+    $radius = filter_var($radiusValue, FILTER_VALIDATE_INT);
+    if ($radius === false || $radius < 0) {
+        Http::failure('The radius parameter must be a non-negative integer.', 400);
+    }
+    $currentNode = rtrim(DomainService::metaverseBaseUrl($config), '/');
+    Http::json(FederationService::publicFederationList($store->all('federation'), $currentNode, $radius));
 });
 
 $router->add('GET', '/api/v1/admin/federation', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
