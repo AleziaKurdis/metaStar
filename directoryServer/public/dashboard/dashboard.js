@@ -858,7 +858,7 @@
             remove.className = 'secondary-button danger-button';
             remove.textContent = 'Remove';
             remove.addEventListener('click', async () => {
-                if (!window.confirm('Remove this referral from your federation list?')) return;
+                if (!window.confirm('Remove this Directory Server from your referral list?')) return;
                 remove.disabled = true;
                 try {
                     await request(API + '/admin/federation/referrals/' + idPath(referral.id), { method: 'DELETE' });
