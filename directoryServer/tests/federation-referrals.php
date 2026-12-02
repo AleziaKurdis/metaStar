@@ -27,6 +27,18 @@ foreach ($invalidUrls as $url) {
     throw new RuntimeException('An unsafe referral URL was accepted: ' . $url);
 }
 
+$publicUrls = FederationService::publicReferralUrls([
+    ['id' => 'one', 'url' => 'https://one.example.org', 'whenCreated' => '2026-01-01T00:00:00Z'],
+    ['id' => 'two', 'url' => 'https://two.example.org'],
+    ['id' => 'duplicate', 'url' => 'https://one.example.org'],
+    ['id' => 'empty', 'url' => ''],
+    ['id' => 'missing'],
+    'invalid-record',
+]);
+if ($publicUrls !== ['https://one.example.org', 'https://two.example.org']) {
+    throw new RuntimeException('Public referral URL extraction exposed invalid data or local metadata.');
+}
+
 $selfUrl = 'https://galaxy.example.org';
 $selfConfig = ['metaverse_server_url' => $selfUrl];
 $selfReferralVariants = [
