@@ -31,6 +31,37 @@ final class FederationService
         return 'https://' . $host . $path;
     }
 
+    /**
+     * Prevent this Directory Server from being added as its own federation referral.
+     * Compare canonical HTTPS host and deployment path, ignoring a trailing slash
+     * and the explicitly default HTTPS port.
+     */
+    public static function isCurrentDirectoryServer(string $referralUrl, array $config): bool
+    {
+        $referral = parse_url(self::normalizeReferralUrl($referralUrl));
+        $currentUrl = trim(DomainService::metaverseBaseUrl($config));
+        $current = parse_url($currentUrl);
+        if (!is_array($referral) || !is_array($current) || empty($current['host'])) {
+            return false;
+        }
+
+        $currentScheme = strtolower((string)($current['scheme'] ?? ''));
+        if ($currentScheme !== 'https') {
+            return false;
+        }
+
+        $referralHost = strtolower(rtrim((string)$referral['host'], '.'));
+        $currentHost = strtolower(rtrim((string)$current['host'], '.'));
+        $referralPort = (int)($referral['port'] ?? 443);
+        $currentPort = (int)($current['port'] ?? 443);
+        $referralPath = rtrim((string)($referral['path'] ?? ''), '/');
+        $currentPath = rtrim((string)($current['path'] ?? ''), '/');
+
+        return $referralHost === $currentHost
+            && $referralPort === $currentPort
+            && $referralPath === $currentPath;
+    }
+
     public static function fetchMetaverseInfo(string $url): array
     {
         $url = self::normalizeReferralUrl($url);
