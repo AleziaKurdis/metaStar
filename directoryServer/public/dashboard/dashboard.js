@@ -900,6 +900,66 @@
         list.appendChild(scroll);
     }
 
+    async function loadFederationList() {
+        const list = byId('federationList');
+        const notice = byId('federationListNotice');
+        list.replaceChildren();
+        notice.hidden = false;
+        notice.textContent = 'Loading Federation List…';
+        const data = await request(API + '/admin/federation');
+        const entries = Array.isArray(data.federation) ? data.federation : [];
+        notice.hidden = true;
+        if (!entries.length) return;
+
+        const scroll = document.createElement('div');
+        scroll.className = 'table-scroll';
+        const table = document.createElement('table');
+        table.className = 'management-table federation-table';
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        ['Directory Server URL', 'Name', 'Description', 'Default Place', 'Last modified'].forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        const tbody = document.createElement('tbody');
+
+        entries.forEach(entry => {
+            const row = document.createElement('tr');
+            const nodeCell = document.createElement('td');
+            nodeCell.className = 'federation-url-cell';
+            nodeCell.textContent = entry.node || '—';
+
+            const nameCell = document.createElement('td');
+            nameCell.textContent = entry.name || '—';
+
+            const descriptionCell = document.createElement('td');
+            const fullDescription = entry.description || '';
+            descriptionCell.className = 'federation-description-cell';
+            descriptionCell.textContent = fullDescription.length > 100
+                ? fullDescription.slice(0, 100) + '...'
+                : (fullDescription || '—');
+            if (fullDescription) {
+                descriptionCell.title = fullDescription;
+                descriptionCell.setAttribute('aria-label', fullDescription);
+            }
+
+            const placeCell = document.createElement('td');
+            placeCell.textContent = entry.default_place || '—';
+
+            const modifiedCell = document.createElement('td');
+            modifiedCell.textContent = dateTimeText(entry.whenModified || '');
+
+            row.append(nodeCell, nameCell, descriptionCell, placeCell, modifiedCell);
+            tbody.appendChild(row);
+        });
+
+        table.append(thead, tbody);
+        scroll.appendChild(table);
+        list.appendChild(scroll);
+    }
+
     async function addFederationReferral(event) {
         event.preventDefault();
         const button = byId('federationAddButton');
@@ -945,6 +1005,7 @@
             if (section === 'places') await loadPlaces();
             if (section === 'ice') await loadIceStatus();
             if (section === 'federation') await loadFederationReferrals();
+            if (section === 'federation') await loadFederationList();
         } catch (error) {
             if (/not logged in|unauthorized|administrator/i.test(error.message)) logout();
             else showMessage(error.message);
