@@ -12,6 +12,14 @@
     let cache = { accounts: [], domains: [], places: [] };
 
     const byId = (id) => document.getElementById(id);
+    const dateTimeText = (value) => {
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(undefined, {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: 'numeric', minute: '2-digit'
+        });
+    };
     const dateText = (value) => {
         if (!value) return '—';
         const date = new Date(value);
@@ -819,43 +827,57 @@
             notice.hidden = true;
             return;
         }
+
         notice.hidden = false;
         notice.textContent = referrals.length + ' referral(s) registered. Remote information is refreshed when this section is opened.';
+
+        const scroll = document.createElement('div');
+        scroll.className = 'table-scroll';
+        const table = document.createElement('table');
+        table.className = 'management-table federation-table';
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        ['Directory Server URL', 'Name', 'Description', 'Default Place', 'Last modified', 'Actions'].forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        const tbody = document.createElement('tbody');
+
         referrals.forEach(referral => {
-            const card = document.createElement('article');
-            card.className = 'federation-referral';
-            const details = document.createElement('div');
-            details.className = 'federation-referral-details';
-            const title = document.createElement('h4');
-            title.textContent = referral.metaverse_name || referral.url;
-            const url = document.createElement('a');
-            url.href = referral.url;
-            url.target = '_blank';
-            url.rel = 'noopener noreferrer';
-            url.textContent = referral.url;
-            const status = document.createElement('span');
-            status.className = 'pill ' + (referral.status === 'online' ? 'good' : 'warn');
-            status.textContent = referral.status === 'online' ? 'Online' : 'Unavailable';
-            details.append(title, url, status);
-            if (referral.status === 'online') {
-                const nickname = document.createElement('p');
-                nickname.className = 'muted';
-                nickname.textContent = referral.metaverse_nick_name || '';
-                const description = document.createElement('p');
-                description.textContent = referral.metaverse_description || 'No description provided.';
-                const place = document.createElement('p');
-                place.className = 'muted';
-                place.textContent = referral.default_place ? 'Default Place: ' + referral.default_place : 'No default Place configured.';
-                details.append(nickname, description, place);
-            } else {
-                const error = document.createElement('p');
-                error.className = 'muted';
-                error.textContent = referral.error || 'The remote server did not return metaverse information.';
-                details.appendChild(error);
+            const row = document.createElement('tr');
+
+            const urlCell = document.createElement('td');
+            urlCell.className = 'federation-url-cell';
+            urlCell.textContent = referral.url || '—';
+
+            const nameCell = document.createElement('td');
+            nameCell.textContent = referral.metaverse_name || (referral.status === 'unavailable' ? 'Unavailable' : '—');
+
+            const descriptionCell = document.createElement('td');
+            const fullDescription = referral.metaverse_description || '';
+            descriptionCell.className = 'federation-description-cell';
+            descriptionCell.textContent = fullDescription.length > 100
+                ? fullDescription.slice(0, 100) + '...'
+                : (fullDescription || '—');
+            if (fullDescription) {
+                descriptionCell.title = fullDescription;
+                descriptionCell.setAttribute('aria-label', fullDescription);
             }
+
+            const placeCell = document.createElement('td');
+            placeCell.textContent = referral.default_place || '—';
+
+            const modifiedCell = document.createElement('td');
+            const modified = referral.when_modified || referral.when_created || '';
+            modifiedCell.textContent = dateTimeText(modified);
+
+            const actionsCell = document.createElement('td');
+            actionsCell.className = 'actions-cell';
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.className = 'secondary-button danger-button';
+            remove.className = 'secondary-button danger-button table-action';
             remove.textContent = 'Remove';
             remove.addEventListener('click', async () => {
                 if (!window.confirm('Remove this Directory Server from your referral list?')) return;
@@ -868,9 +890,14 @@
                     remove.disabled = false;
                 }
             });
-            card.append(details, remove);
-            list.appendChild(card);
+            actionsCell.appendChild(remove);
+            row.append(urlCell, nameCell, descriptionCell, placeCell, modifiedCell, actionsCell);
+            tbody.appendChild(row);
         });
+
+        table.append(thead, tbody);
+        scroll.appendChild(table);
+        list.appendChild(scroll);
     }
 
     async function addFederationReferral(event) {

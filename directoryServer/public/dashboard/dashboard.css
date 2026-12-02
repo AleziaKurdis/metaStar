@@ -67,3 +67,14 @@
 .federation-referral-details p{margin:0;overflow-wrap:anywhere;line-height:1.5}
 .federation-referral .pill{width:max-content}
 @media(max-width:650px){.federation-add-form,.federation-referral{align-items:stretch;flex-direction:column}.federation-add-form button{width:100%}.federation-referral>button{align-self:flex-start}}
+
+/* Shared management table styling for referrals and future Federation entries. */
+.management-table{min-width:1050px}
+.management-table td{vertical-align:middle}
+.federation-table .federation-url-cell{max-width:260px;white-space:normal;overflow-wrap:anywhere}
+.federation-table .federation-description-cell{max-width:280px;white-space:normal;line-height:1.45;cursor:help}
+.federation-table td:nth-child(2){min-width:150px}
+.federation-table td:nth-child(4){max-width:180px;white-space:normal}
+.federation-table td:nth-child(5){min-width:145px}
+.federation-table .actions-cell{white-space:nowrap}
+.federation-referral-list{display:block;margin-top:16px}
