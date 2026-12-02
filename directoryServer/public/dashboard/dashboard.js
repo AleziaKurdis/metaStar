@@ -808,19 +808,19 @@
 
     async function loadFederationReferrals() {
         const list = byId('federationReferralList');
+        const notice = byId('federationNotice');
         list.replaceChildren();
+        notice.hidden = false;
+        notice.textContent = 'Loading referrals…';
         const data = await request(API + '/admin/federation/referrals');
         const referrals = Array.isArray(data.referrals) ? data.referrals : [];
-        byId('federationNotice').textContent = referrals.length
-            ? referrals.length + ' referral(s) registered. Remote information is refreshed when this section is opened.'
-            : 'No referrals have been added yet.';
         if (!referrals.length) {
-            const empty = document.createElement('p');
-            empty.className = 'muted';
-            empty.textContent = 'Your federation list is empty.';
-            list.appendChild(empty);
+            notice.textContent = '';
+            notice.hidden = true;
             return;
         }
+        notice.hidden = false;
+        notice.textContent = referrals.length + ' referral(s) registered. Remote information is refreshed when this section is opened.';
         referrals.forEach(referral => {
             const card = document.createElement('article');
             card.className = 'federation-referral';
@@ -877,17 +877,29 @@
         event.preventDefault();
         const button = byId('federationAddButton');
         const input = byId('federationReferralUrl');
+        const notice = byId('federationNotice');
+        const url = input.value.trim();
+        if (!url) {
+            input.focus();
+            return;
+        }
         button.disabled = true;
-        byId('federationNotice').textContent = 'Checking remote Directory Server…';
+        notice.hidden = false;
+        notice.textContent = 'Checking and adding Directory Server…';
         try {
             await request(API + '/admin/federation/referrals', {
                 method: 'POST',
-                body: JSON.stringify({ url: input.value.trim() })
+                body: JSON.stringify({ url })
             });
             input.value = '';
             await loadFederationReferrals();
+            if (byId('federationReferralList').children.length) {
+                notice.hidden = false;
+                notice.textContent = 'Directory Server referral added.';
+            }
         } catch (error) {
-            byId('federationNotice').textContent = error.message;
+            notice.hidden = false;
+            notice.textContent = error.message;
         } finally {
             button.disabled = false;
         }
