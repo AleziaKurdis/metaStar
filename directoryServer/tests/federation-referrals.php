@@ -128,6 +128,18 @@ $fullWindow = FederationService::publicFederationList($windowEntries, 'https://n
 if (array_column($fullWindow, 'name') !== ['A', 'B', 'C', 'D', 'E']) {
     throw new RuntimeException('A radius larger than the list did not return the complete sorted list.');
 }
+$defaultWindow = FederationService::publicFederationList($windowEntries, 'https://node-a.example.org');
+if (array_column($defaultWindow, 'name') !== ['A', 'B', 'C', 'D', 'E']) {
+    throw new RuntimeException('The default radius did not return the complete small federation list.');
+}
+$tiedSequenceEntries = [
+    ['node' => 'https://z.example.org', 'sequence' => 100, 'name' => 'Z'],
+    ['node' => 'https://a.example.org', 'sequence' => 100, 'name' => 'A'],
+];
+$tiedSequenceWindow = FederationService::publicFederationList($tiedSequenceEntries, 'https://a.example.org', 1);
+if (array_column($tiedSequenceWindow, 'name') !== ['A', 'Z']) {
+    throw new RuntimeException('Federation entries with equal sequences were not ordered by URL.');
+}
 $zeroRadius = FederationService::publicFederationList($windowEntries, 'https://node-a.example.org', 0);
 if (array_column($zeroRadius, 'name') !== ['A']) {
     throw new RuntimeException('A zero radius did not return only the current Directory Server.');
