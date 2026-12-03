@@ -305,7 +305,7 @@ final class FederationService
     {
         try {
             $normalizedNode = self::normalizeReferralUrl($node);
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             return false;
         }
 
@@ -318,7 +318,7 @@ final class FederationService
                 if (self::normalizeReferralUrl($knownNode) === $normalizedNode) {
                     return true;
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -332,7 +332,7 @@ final class FederationService
                 if (self::normalizeReferralUrl($knownUrl) === $normalizedNode) {
                     return true;
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
