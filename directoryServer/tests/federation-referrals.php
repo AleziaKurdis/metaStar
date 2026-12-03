@@ -89,7 +89,7 @@ if (count($publicList) !== 1 || array_keys($publicList[0]) !== ['node', 'name', 
 }
 // Exercise the timed peer and referral propagation with a deterministic transport.
 $syncStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-sync-' . bin2hex(random_bytes(5));
-$syncStore = new \\OvertePHP\\JsonStore($syncStorage);
+$syncStore = new \OvertePHP\JsonStore($syncStorage);
 $syncNow = 1800000000;
 $syncStore->insert('federation', [
     'id' => 'local',
