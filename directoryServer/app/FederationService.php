@@ -62,7 +62,7 @@ final class FederationService
             }
             try {
                 $response = $transport($node, $currentNode);
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             if (($response['status'] ?? '') === 'distrust') {
@@ -94,7 +94,7 @@ final class FederationService
                 }
                 try {
                     $response = $transport($url, $currentNode);
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
                 if (($response['status'] ?? '') === 'distrust') {
@@ -127,7 +127,7 @@ final class FederationService
                 'processingTime' => 0,
                 'referralCheckLastProcessingTime' => 0,
             ]);
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             $state = $store->first('federation_state', static fn(array $record): bool => ($record['id'] ?? '') === 'timers');
             if ($state !== null) {
                 return $state;
@@ -144,7 +144,7 @@ final class FederationService
             }
             try {
                 $node = self::normalizeReferralUrl($entry['node']);
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             $existing = $store->first('federation', static fn(array $record): bool => ($record['node'] ?? '') === $node);
@@ -179,7 +179,7 @@ final class FederationService
     {
         try {
             $node = self::normalizeReferralUrl($url);
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             return;
         }
         foreach ($store->all('federation') as $entry) {
