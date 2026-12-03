@@ -119,6 +119,55 @@ final class JsonStore
         }
     }
 
+
+    /**
+     * Atomically claim a timed task by updating its timestamp only when the
+     * previous value is older than the requested interval.
+     */
+    public function claimTimestamp(
+        string $collection,
+        string $id,
+        string $field,
+        int $now,
+        int $interval,
+        array $defaults = []
+    ): bool {
+        $lock = fopen($this->collectionPath($collection) . '.lock', 'c');
+        if (!$lock) {
+            throw new RuntimeException('Unable to open collection lock.');
+        }
+        try {
+            flock($lock, LOCK_EX);
+            $records = $this->readUnlocked($collection);
+            $found = false;
+            $claimed = false;
+            foreach ($records as &$record) {
+                if (($record['id'] ?? null) !== $id) {
+                    continue;
+                }
+                $found = true;
+                if (($now - (int)($record[$field] ?? 0)) > $interval) {
+                    $record[$field] = $now;
+                    $claimed = true;
+                }
+                break;
+            }
+            unset($record);
+            if (!$found) {
+                $record = array_merge($defaults, ['id' => $id, $field => $now]);
+                $records[] = $record;
+                $claimed = true;
+            }
+            if ($claimed) {
+                $this->writeUnlocked($collection, $records);
+            }
+            return $claimed;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     public function update(string $collection, string $id, array $changes): ?array
     {
         $lock = fopen($this->collectionPath($collection) . '.lock', 'c');
