@@ -121,6 +121,21 @@ $router->add('GET', '/api/v1/admin/federation', static function (array $params, 
     Http::success(['federation' => $entries]);
 });
 
+$router->add('POST', '/api/v1/federation/propagation', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
+    $body = Http::body();
+    $node = $body['node'] ?? null;
+    if (!is_string($node) || !FederationService::isTrustedPropagationNode($store, $node)) {
+        Http::json([
+            'status' => 'distrust',
+            'message' => 'The requesting Directory Server is not present in this server Federation List or Referrals.',
+        ]);
+    }
+
+    Http::success([
+        'federation' => FederationService::propagationFederationList($store->all('federation')),
+    ]);
+});
+
 $router->add('GET', '/api/v1/federation/referral', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     Http::success([
         'referrals' => FederationService::publicReferralUrls($store->all('federation_referrals'))

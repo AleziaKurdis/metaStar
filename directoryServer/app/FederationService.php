@@ -296,6 +296,72 @@ final class FederationService
         }
         return $result;
     }
+    /**
+     * Check whether a propagation request claims a Directory Server URL
+     * already known through the local Federation List or configured Referrals.
+     * This is membership-based trust, not cryptographic sender authentication.
+     */
+    public static function isTrustedPropagationNode(JsonStore $store, string $node): bool
+    {
+        try {
+            $normalizedNode = self::normalizeReferralUrl($node);
+        } catch (\Throwable $error) {
+            return false;
+        }
+
+        foreach ($store->all('federation') as $entry) {
+            $knownNode = $entry['node'] ?? null;
+            if (!is_string($knownNode) || $knownNode === '') {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($knownNode) === $normalizedNode) {
+                    return true;
+                }
+            } catch (\Throwable $error) {
+                continue;
+            }
+        }
+
+        foreach ($store->all('federation_referrals') as $referral) {
+            $knownUrl = $referral['url'] ?? null;
+            if (!is_string($knownUrl) || $knownUrl === '') {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($knownUrl) === $normalizedNode) {
+                    return true;
+                }
+            } catch (\Throwable $error) {
+                continue;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Federation data shared with trusted peers. Timestamps describe shared
+     * metadata freshness; local synchronization state is deliberately omitted.
+     */
+    public static function propagationFederationList(array $entries): array
+    {
+        $result = [];
+        foreach ($entries as $entry) {
+            if (!is_array($entry) || !isset($entry['node']) || !is_string($entry['node']) || trim($entry['node']) === '') {
+                continue;
+            }
+            $result[] = [
+                'node' => (string)$entry['node'],
+                'name' => (string)($entry['name'] ?? ''),
+                'description' => (string)($entry['description'] ?? ''),
+                'default_place' => (string)($entry['default_place'] ?? ''),
+                'whenModified' => (string)($entry['whenModified'] ?? ''),
+            ];
+        }
+        return $result;
+    }
+
     public static function normalizeReferralUrl(string $url): string
     {
         $url = trim($url);

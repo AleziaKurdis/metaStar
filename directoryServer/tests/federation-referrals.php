@@ -58,6 +58,48 @@ if (FederationService::isCurrentDirectoryServer('https://galaxy.example.org/othe
     throw new RuntimeException('A different deployment path was incorrectly identified as self.');
 }
 
+// Propagation requests are trusted only when their normalized node URL is
+// already present in the local Federation List or configured Referrals.
+$trustStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-trust-' . bin2hex(random_bytes(5));
+$trustStore = new \OvertePHP\JsonStore($trustStorage);
+$trustStore->insert('federation', [
+    'id' => 'known-peer',
+    'node' => 'https://peer.example.org/server',
+    'name' => 'Known Peer',
+    'description' => 'Known through federation',
+    'default_place' => 'Arrival',
+    'whenModified' => '2026-01-02T03:04:05+00:00',
+    'lastProcessedTime' => 123456789,
+]);
+$trustStore->insert('federation_referrals', [
+    'id' => 'known-referral',
+    'url' => 'https://referral.example.org/directory',
+]);
+if (!FederationService::isTrustedPropagationNode($trustStore, 'https://PEER.example.org:443/server/')) {
+    throw new RuntimeException('A known Federation List node was not trusted after URL normalization.');
+}
+if (!FederationService::isTrustedPropagationNode($trustStore, 'https://referral.example.org/directory/')) {
+    throw new RuntimeException('A configured referral was not trusted after URL normalization.');
+}
+if (FederationService::isTrustedPropagationNode($trustStore, 'https://unknown.example.org')) {
+    throw new RuntimeException('An unknown propagation node was trusted.');
+}
+if (FederationService::isTrustedPropagationNode($trustStore, 'http://peer.example.org/server')) {
+    throw new RuntimeException('An invalid propagation URL was trusted.');
+}
+$propagationList = FederationService::propagationFederationList($trustStore->all('federation'));
+if (count($propagationList) !== 1 ||
+    array_keys($propagationList[0]) !== ['node', 'name', 'description', 'default_place', 'whenModified'] ||
+    ($propagationList[0]['whenModified'] ?? '') !== '2026-01-02T03:04:05+00:00' ||
+    array_key_exists('lastProcessedTime', $propagationList[0]) ||
+    array_key_exists('id', $propagationList[0])) {
+    throw new RuntimeException('The propagation Federation List exposed incorrect fields or local metadata.');
+}
+foreach (glob($trustStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+    @unlink($file);
+}
+@rmdir($trustStorage);
+
 // Exercise local Federation List maintenance using an isolated JSON store.
 $storage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-' . bin2hex(random_bytes(5));
 $store = new \OvertePHP\JsonStore($storage);
