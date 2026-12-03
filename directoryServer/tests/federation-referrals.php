@@ -87,6 +87,104 @@ if (count($publicList) !== 1 || array_keys($publicList[0]) !== ['node', 'name', 
     $publicList[0]['node'] !== 'https://local.example.org/server') {
     throw new RuntimeException('The public Federation List did not expose the expected fields.');
 }
+// Exercise the timed peer and referral propagation with a deterministic transport.
+$syncStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-sync-' . bin2hex(random_bytes(5));
+$syncStore = new \OvertePHP\JsonStore($syncStorage);
+$syncNow = 1800000000;
+$syncStore->insert('federation', [
+    'id' => 'local',
+    'node' => 'https://local.example.org/server',
+    'name' => 'Local',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', $syncNow - 1000),
+]);
+$syncStore->insert('federation', [
+    'id' => 'peer',
+    'node' => 'https://peer.example.org',
+    'name' => 'Peer',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', $syncNow - 1000),
+    'lastProcessedTime' => 0,
+]);
+$syncStore->insert('federation', [
+    'id' => 'existing',
+    'node' => 'https://existing.example.org',
+    'name' => 'Old name',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', $syncNow - 2000),
+    'lastProcessedTime' => 77,
+]);
+$syncStore->insert('federation_referrals', [
+    'id' => 'referral',
+    'url' => 'https://referral.example.org',
+]);
+$incoming = [
+    [
+        'node' => 'https://existing.example.org',
+        'name' => 'New name',
+        'description' => 'Updated remotely',
+        'default_place' => 'Main',
+        'whenModified' => gmdate('c', $syncNow - 500),
+    ],
+    [
+        'node' => 'https://new.example.org',
+        'name' => 'New Directory',
+        'description' => 'Discovered through federation',
+        'default_place' => 'Arrival',
+        'whenModified' => gmdate('c', $syncNow - 300),
+    ],
+];
+$transportCalls = [];
+$fakeTransport = static function (string $url, string $node) use (&$transportCalls, $incoming): array {
+    $transportCalls[] = [$url, $node];
+    if ($url === 'https://referral.example.org') {
+        return ['status' => 'distrust'];
+    }
+    return ['status' => 'success', 'data' => ['federation' => $incoming]];
+};
+$syncResult = FederationService::TimerLoopPropagation(
+    $syncStore,
+    ['metaverse_server_url' => 'https://local.example.org/server'],
+    $syncNow,
+    $fakeTransport
+);
+if (($syncResult['federation_peer'] ?? '') !== 'processed' || ($syncResult['referrals'] ?? '') !== 'processed' ||
+    count($transportCalls) !== 2) {
+    throw new RuntimeException('Timed federation propagation did not process one peer and all referrals.');
+}
+$peer = $syncStore->first('federation', static fn(array $entry): bool => ($entry['id'] ?? '') === 'peer');
+$existing = $syncStore->first('federation', static fn(array $entry): bool => ($entry['id'] ?? '') === 'existing');
+$newEntry = $syncStore->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === 'https://new.example.org');
+$referralNode = $syncStore->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === 'https://referral.example.org');
+$timerState = $syncStore->first('federation_state', static fn(array $entry): bool => ($entry['id'] ?? '') === 'timers');
+if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
+    ($existing['name'] ?? '') !== 'New name' || ($existing['lastProcessedTime'] ?? 0) !== 77 ||
+    ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode !== null ||
+    ($timerState['processingTime'] ?? 0) !== $syncNow ||
+    ($timerState['referralCheckLastProcessingTime'] ?? 0) !== $syncNow) {
+    throw new RuntimeException('Federation merge, distrust removal, or timer persistence failed.');
+}
+
+// The ten-minute timer must prevent another run before its interval expires.
+$waiting = FederationService::TimerLoopPropagation(
+    $syncStore,
+    ['metaverse_server_url' => 'https://local.example.org/server'],
+    $syncNow + 600,
+    static function (): array {
+        throw new RuntimeException('The timer ran before ten minutes elapsed.');
+    }
+);
+if (($waiting['timer'] ?? '') !== 'waiting') {
+    throw new RuntimeException('The global federation timer did not enforce its ten-minute delay.');
+}
+foreach (glob($syncStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+    @unlink($file);
+}
+@rmdir($syncStorage);
+
 foreach (glob($storage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
     @unlink($file);
 }
