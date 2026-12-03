@@ -154,9 +154,12 @@ final class JsonStore
             }
             unset($record);
             if (!$found) {
-                $record = array_merge($defaults, ['id' => $id, $field => $now]);
+                $record = array_merge($defaults, ['id' => $id]);
+                if (($now - (int)($record[$field] ?? 0)) > $interval) {
+                    $record[$field] = $now;
+                    $claimed = true;
+                }
                 $records[] = $record;
-                $claimed = true;
             }
             if ($claimed) {
                 $this->writeUnlocked($collection, $records);
