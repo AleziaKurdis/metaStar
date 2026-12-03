@@ -40,15 +40,14 @@ final class FederationService
         }
         $transport ??= static fn(string $url, string $node): array => self::fetchPropagation($url, $node);
 
-        $state = self::getPropagationState($store);
-        $processingTime = (int)($state['processingTime'] ?? 0);
-        if (($now - $processingTime) <= 600) {
+        // Claim the global timer atomically so simultaneous heartbeats cannot
+        // launch duplicate propagation runs.
+        if (!$store->claimTimestamp('federation_state', 'timers', 'processingTime', $now, 600, [
+            'processingTime' => 0,
+            'referralCheckLastProcessingTime' => 0,
+        ])) {
             return ['timer' => 'waiting', 'federation_peer' => 'skipped', 'referrals' => 'waiting'];
         }
-
-        // Advance the ten-minute timer before network work: failures do not
-        // cause every heartbeat to retry the same work.
-        $state = $store->update('federation_state', 'timers', ['processingTime' => $now]) ?? $state;
 
         $result = ['timer' => 'processed', 'federation_peer' => 'none', 'referrals' => 'waiting'];
         foreach ($store->all('federation') as $directoryServer) {
