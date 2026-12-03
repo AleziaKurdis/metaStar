@@ -9,12 +9,230 @@ final class FederationService
 {
     /**
      * Heartbeat entry point for federation propagation.
-     * The first stage maintains this Directory Server's own Federation List record.
-     * TimerLoopPropagation will be added as the next stage.
+     * Maintain this server's own entry before running the timed remote propagation.
      */
     public static function propagationProcess(JsonStore $store, array $config, ?int $now = null): array
     {
-        return self::manageCurrentDirectory($store, $config, $now);
+        $result = self::manageCurrentDirectory($store, $config, $now);
+        self::TimerLoopPropagation($store, $config, $now);
+        return $result;
+    }
+
+    /**
+     * Run federation propagation on its two independent schedules:
+     * one Federation List peer at most every ten minutes, and all manual
+     * referrals every six hours. The optional transport is a test seam.
+     *
+     * Expected peer response:
+     *   {"status":"success","data":{"federation":[...]}}
+     * or {"status":"distrust","message":"..."}
+     */
+    public static function TimerLoopPropagation(
+        JsonStore $store,
+        array $config,
+        ?int $now = null,
+        ?callable $transport = null
+    ): array {
+        $now ??= time();
+        $currentNode = rtrim(DomainService::metaverseBaseUrl($config), '/');
+        if ($currentNode === '') {
+            throw new RuntimeException('The current Directory Server URL is not configured.');
+        }
+        $transport ??= static fn(string $url, string $node): array => self::fetchPropagation($url, $node);
+
+        $state = self::getPropagationState($store);
+        $processingTime = (int)($state['processingTime'] ?? 0);
+        if (($now - $processingTime) <= 600) {
+            return ['timer' => 'waiting', 'federation_peer' => 'skipped', 'referrals' => 'waiting'];
+        }
+
+        // Advance the ten-minute timer before network work: failures do not
+        // cause every heartbeat to retry the same work.
+        $state = $store->update('federation_state', 'timers', ['processingTime' => $now]) ?? $state;
+
+        $result = ['timer' => 'processed', 'federation_peer' => 'none', 'referrals' => 'waiting'];
+        foreach ($store->all('federation') as $directoryServer) {
+            $node = (string)($directoryServer['node'] ?? '');
+            if ($node === '' || $node === $currentNode) {
+                continue;
+            }
+            $lastProcessed = (int)($directoryServer['lastProcessedTime'] ?? 0);
+            if (($now - $lastProcessed) <= 21600) {
+                continue;
+            }
+            try {
+                $response = $transport($node, $currentNode);
+            } catch (\\Throwable $error) {
+                continue;
+            }
+            if (($response['status'] ?? '') === 'distrust') {
+                if (!empty($directoryServer['id'])) {
+                    $store->delete('federation', (string)$directoryServer['id']);
+                }
+                $result['federation_peer'] = 'distrusted';
+                break;
+            }
+            if (($response['status'] ?? '') !== 'success' || !isset($response['data']['federation']) ||
+                !is_array($response['data']['federation'])) {
+                continue;
+            }
+            self::mergeIncomingFederation($store, $response['data']['federation'], $now);
+            if (!empty($directoryServer['id'])) {
+                $store->update('federation', (string)$directoryServer['id'], ['lastProcessedTime' => $now]);
+            }
+            $result['federation_peer'] = 'processed';
+            break;
+        }
+
+        $state = self::getPropagationState($store);
+        $referralCheckTime = (int)($state['referralCheckLastProcessingTime'] ?? 0);
+        if (($now - $referralCheckTime) > 21600) {
+            foreach ($store->all('federation_referrals') as $referral) {
+                $url = (string)($referral['url'] ?? '');
+                if ($url === '') {
+                    continue;
+                }
+                try {
+                    $response = $transport($url, $currentNode);
+                } catch (\\Throwable $error) {
+                    continue;
+                }
+                if (($response['status'] ?? '') === 'distrust') {
+                    self::removeFederationNode($store, $url);
+                    continue;
+                }
+                if (($response['status'] ?? '') === 'success' && isset($response['data']['federation']) &&
+                    is_array($response['data']['federation'])) {
+                    self::mergeIncomingFederation($store, $response['data']['federation'], $now);
+                }
+            }
+            $store->update('federation_state', 'timers', [
+                'processingTime' => $now,
+                'referralCheckLastProcessingTime' => $now,
+            ]);
+            $result['referrals'] = 'processed';
+        }
+        return $result;
+    }
+
+    private static function getPropagationState(JsonStore $store): array
+    {
+        $state = $store->first('federation_state', static fn(array $record): bool => ($record['id'] ?? '') === 'timers');
+        if ($state !== null) {
+            return $state;
+        }
+        try {
+            return $store->insert('federation_state', [
+                'id' => 'timers',
+                'processingTime' => 0,
+                'referralCheckLastProcessingTime' => 0,
+            ]);
+        } catch (\\Throwable $error) {
+            $state = $store->first('federation_state', static fn(array $record): bool => ($record['id'] ?? '') === 'timers');
+            if ($state !== null) {
+                return $state;
+            }
+            throw $error;
+        }
+    }
+
+    private static function mergeIncomingFederation(JsonStore $store, array $incoming, int $now): void
+    {
+        foreach ($incoming as $entry) {
+            if (!is_array($entry) || !isset($entry['node']) || !is_string($entry['node'])) {
+                continue;
+            }
+            try {
+                $node = self::normalizeReferralUrl($entry['node']);
+            } catch (\\Throwable $error) {
+                continue;
+            }
+            $existing = $store->first('federation', static fn(array $record): bool => ($record['node'] ?? '') === $node);
+            $publicFields = [
+                'node' => $node,
+                'name' => (string)($entry['name'] ?? ''),
+                'description' => (string)($entry['description'] ?? ''),
+                'default_place' => (string)($entry['default_place'] ?? ''),
+            ];
+            $incomingModified = strtotime((string)($entry['whenModified'] ?? '')) ?: 0;
+            if ($existing === null) {
+                $store->insert('federation', array_merge(
+                    ['id' => JsonStore::uuid()],
+                    $publicFields,
+                    [
+                        'whenModified' => $incomingModified > 0 ? gmdate('c', $incomingModified) : gmdate('c', $now),
+                        'lastProcessedTime' => $now,
+                    ]
+                ));
+                continue;
+            }
+            $localModified = strtotime((string)($existing['whenModified'] ?? '')) ?: 0;
+            if ($incomingModified > $localModified) {
+                $store->update('federation', (string)$existing['id'], array_merge($publicFields, [
+                    'whenModified' => gmdate('c', $incomingModified),
+                ]));
+            }
+        }
+    }
+
+    private static function removeFederationNode(JsonStore $store, string $url): void
+    {
+        try {
+            $node = self::normalizeReferralUrl($url);
+        } catch (\\Throwable $error) {
+            return;
+        }
+        foreach ($store->all('federation') as $entry) {
+            if (($entry['node'] ?? '') === $node && !empty($entry['id'])) {
+                $store->delete('federation', (string)$entry['id']);
+            }
+        }
+    }
+
+    private static function fetchPropagation(string $url, string $currentNode): array
+    {
+        $url = self::normalizeReferralUrl($url);
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The cURL extension is required for federation propagation.');
+        }
+        $host = (string)parse_url($url, PHP_URL_HOST);
+        $addresses = gethostbynamel($host);
+        $publicAddresses = [];
+        foreach (is_array($addresses) ? $addresses : [] as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                $publicAddresses[] = $address;
+            }
+        }
+        if (!$publicAddresses) {
+            throw new RuntimeException('The federation hostname did not resolve to a public IPv4 address.');
+        }
+        $curl = curl_init($url . '/api/v1/federation/propagation');
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['node' => $currentNode], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'],
+            CURLOPT_RESOLVE => array_map(static fn(string $ip): string => $host . ':443:' . $ip, $publicAddresses),
+        ]);
+        $body = curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if (!is_string($body) || $status !== 200) {
+            throw new RuntimeException('Federation propagation request failed' . ($error !== '' ? ': ' . $error : '.'));
+        }
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded) || !isset($decoded['status']) || !is_string($decoded['status'])) {
+            throw new RuntimeException('The federation peer returned an invalid response.');
+        }
+        return $decoded;
     }
 
     /**
