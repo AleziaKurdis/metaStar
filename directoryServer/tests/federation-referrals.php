@@ -61,7 +61,7 @@ if (FederationService::isCurrentDirectoryServer('https://galaxy.example.org/othe
 // Propagation requests are trusted only when their normalized node URL is
 // already present in the local Federation List or configured Referrals.
 $trustStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-trust-' . bin2hex(random_bytes(5));
-$trustStore = new \\OvertePHP\\JsonStore($trustStorage);
+$trustStore = new \OvertePHP\JsonStore($trustStorage);
 $trustStore->insert('federation', [
     'id' => 'known-peer',
     'node' => 'https://peer.example.org/server',
