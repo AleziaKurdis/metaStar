@@ -1,5 +1,9 @@
 # MetaStar Directory Server — PHP implementation (Milestone 25 public ICE discovery)
 
+## Public welcome page
+
+Browser requests to the site root (/) now redirect to /web/, a public welcome page with links to **Sign in** (/login/) and **Create an account** (/register/). The page reads its heading and description from metaverse_nick_name (falling back to metaverse_name) and metaverse_description in config/local.php, so each Directory Server can present its own identity. API routes and the Overte-compatible /server prefix are unchanged.
+
 **Milestone 25: Public ICE server discovery.** Adds the unauthenticated `GET /api/v1/ice-server` endpoint so an Overte Domain Server can discover the public ICE address from its configured Directory Server. The endpoint reuses `default_ice_server_url` and the existing metaverse-info fallback; it does not expose the separate ICE control URL or enrollment credentials.
 
 

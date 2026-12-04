@@ -56,6 +56,14 @@ require dirname(__DIR__) . '/app/routes.php';
 Http::cors($config);
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+// Give browser visitors a public entry point without changing the API routes.
+// Keep this check before /server normalization: /server remains API-compatible.
+$requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($requestPath === '/' && in_array($requestMethod, ['GET', 'HEAD'], true)) {
+    header('Location: /web/', true, 302);
+    exit;
+}
+
 // Overte Domain Server addresses the Directory Service under the /server
 // URL prefix (for example /server/api/v1/domains/{id}/public_key). The PHP
 // application keeps its route definitions prefix-free so the same API can
