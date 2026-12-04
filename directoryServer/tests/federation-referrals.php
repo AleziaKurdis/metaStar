@@ -247,7 +247,7 @@ if (($notYetDue['timer'] ?? '') !== 'processed' ||
 $dueAgain = FederationService::TimerLoopPropagation(
     $syncStore,
     $syncConfig,
-    $syncNow + 21,
+    $syncNow + 22,
     $fakeTransport
 );
 if (($dueAgain['federation_peer'] ?? '') !== 'processed' ||
