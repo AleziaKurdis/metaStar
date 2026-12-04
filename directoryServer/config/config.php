@@ -21,9 +21,6 @@ $defaults = [
     'ice_control_url' => '',
     'ice_control_ca_file' => '',
     'ice_directory_id' => '',
-    // Federation propagation timing. Override in local.php to accelerate testing.
-    'federation_propagation_interval_seconds' => 600,
-    'federation_peer_interval_seconds' => 21600,
     // Heartbeats queue ICE synchronization; the CLI scheduler worker executes it.
     'ice_sync_interval_seconds' => 300,
     'scheduler_retry_seconds' => 60,
