@@ -189,6 +189,7 @@ $fakeTransport = static function (string $url, string $node) use (&$transportCal
 };
 $syncConfig = [
     'metaverse_server_url' => 'https://local.example.org/server',
+    'debug' => ['enabled' => true],
     'federation_propagation_interval_seconds' => 10,
     'federation_peer_interval_seconds' => 20,
 ];
@@ -215,33 +216,38 @@ if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     throw new RuntimeException('Federation merge, distrust removal, or timer persistence failed.');
 }
 
-// The configured global timer must prevent another run before ten seconds.
+// Test-only overrides must not affect production when debug mode is disabled.
+$productionConfig = [
+    'metaverse_server_url' => 'https://local.example.org/server',
+    'federation_propagation_interval_seconds' => 10,
+    'federation_peer_interval_seconds' => 20,
+];
 $waiting = FederationService::TimerLoopPropagation(
     $syncStore,
-    $syncConfig,
+    $productionConfig,
     $syncNow + 10,
     static function (): array {
-        throw new RuntimeException('The timer ran before its configured interval elapsed.');
+        throw new RuntimeException('Production unexpectedly honored test-only timer overrides.');
     }
 );
 if (($waiting['timer'] ?? '') !== 'waiting') {
-    throw new RuntimeException('The global federation timer did not enforce its configured delay.');
+    throw new RuntimeException('Production timer intervals were changed by test-only overrides.');
 }
 
-// Once the global timer allows a run, the configured 20-second peer/referral
-// interval must still prevent either propagation phase from running too early.
+// In debug mode, the short global interval is honored, while the longer
+// peer/referral interval still prevents those phases from running too early.
 $notYetDue = FederationService::TimerLoopPropagation(
     $syncStore,
     $syncConfig,
     $syncNow + 11,
     static function (): array {
-        throw new RuntimeException('A peer or referral was checked before its configured interval elapsed.');
+        throw new RuntimeException('A peer or referral was checked before its test interval elapsed.');
     }
 );
 if (($notYetDue['timer'] ?? '') !== 'processed' ||
     ($notYetDue['federation_peer'] ?? '') !== 'none' ||
     ($notYetDue['referrals'] ?? '') !== 'waiting') {
-    throw new RuntimeException('The configured peer/referral interval was not enforced.');
+    throw new RuntimeException('The debug-only peer/referral interval was not enforced.');
 }
 
 $dueAgain = FederationService::TimerLoopPropagation(
@@ -252,7 +258,7 @@ $dueAgain = FederationService::TimerLoopPropagation(
 );
 if (($dueAgain['federation_peer'] ?? '') !== 'processed' ||
     ($dueAgain['referrals'] ?? '') !== 'processed') {
-    throw new RuntimeException('Peer and referral propagation did not resume after the configured interval.');
+    throw new RuntimeException('Peer and referral propagation did not resume after the debug interval.');
 }
 foreach (glob($syncStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
     @unlink($file);
