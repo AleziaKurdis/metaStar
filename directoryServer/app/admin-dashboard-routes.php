@@ -199,6 +199,16 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
         $record = $store->insert('federation_referrals', [
             'id' => JsonStore::uuid(), 'url' => $url, 'whenCreated' => gmdate('c')
         ]);
+
+        // A newly added referral should be checked on the next propagation
+        // run rather than waiting for the normal six-hour referral interval.
+        $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
+        if ($timerState !== null) {
+            $store->update('federation_state', 'timers', [
+                'referralCheckLastProcessingTime' => 0,
+            ]);
+        }
+
         Http::success(['referral' => $record]);
     } catch (\Throwable $error) {
         Http::failure($error->getMessage(), 400);
