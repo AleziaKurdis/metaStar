@@ -17,6 +17,12 @@ return [
     'ice_directory_id' => 'my-overte-directory',
     'storage_path' => dirname(__DIR__) . '/data',
 
+    // Federation propagation timing (seconds).
+    // Defaults: global timer every 10 minutes; peer/referral checks every 6 hours.
+    // Temporarily lower these values while testing federation propagation.
+    'federation_propagation_interval_seconds' => 600,
+    'federation_peer_interval_seconds' => 21600,
+
     // Legacy clients may send access_token in the URL instead of an Authorization header.
     // Keep true for compatibility; set false after confirming no clients depend on URL tokens.
     // Authorization: Bearer tokens continue to work when this is false.
