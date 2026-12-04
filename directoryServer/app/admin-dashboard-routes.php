@@ -65,6 +65,17 @@ $router->add('GET', '/api/v1/admin/dashboard', static function (array $params, J
     ]);
 });
 
+$router->add('POST', '/api/v1/admin/federation/trigger', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+
+    // The admin dashboard can keep federation timers running on servers
+    // that have no registered domains. This deliberately does not update
+    // domain heartbeat or activity records.
+    Http::success([
+        'propagation' => FederationService::TimerLoopPropagation($store, $config),
+    ]);
+});
+
 $router->add('GET', '/api/v1/admin/places', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
     $requireDashboardAdmin($auth);
     $places = $store->all('places');

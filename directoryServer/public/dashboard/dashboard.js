@@ -10,6 +10,8 @@
     let currentSection = 'overview';
     let editing = null;
     let cache = { accounts: [], domains: [], places: [] };
+    let federationKeepaliveTimer = null;
+    let federationKeepaliveBusy = false;
 
     const byId = (id) => document.getElementById(id);
     const dateTimeText = (value) => {
@@ -52,10 +54,37 @@
         byId('loginMessage').textContent = message;
     }
 
+    async function triggerFederationPropagation() {
+        if (!token || federationKeepaliveBusy) return;
+        federationKeepaliveBusy = true;
+        try {
+            await request(API + '/admin/federation/trigger', { method: 'POST' });
+        } catch (_) {
+            // A temporary network failure should not interrupt dashboard use.
+            // The next keepalive will retry while the administrator remains signed in.
+        } finally {
+            federationKeepaliveBusy = false;
+        }
+    }
+
+    function startFederationKeepalive() {
+        if (federationKeepaliveTimer !== null) return;
+        triggerFederationPropagation();
+        federationKeepaliveTimer = window.setInterval(triggerFederationPropagation, 60000);
+    }
+
+    function stopFederationKeepalive() {
+        if (federationKeepaliveTimer !== null) {
+            window.clearInterval(federationKeepaliveTimer);
+            federationKeepaliveTimer = null;
+        }
+    }
+
     function showApp(username) {
         byId('loginView').classList.add('hidden');
         byId('appView').classList.remove('hidden');
         byId('signedInAs').textContent = 'Signed in as ' + username;
+        startFederationKeepalive();
     }
 
     async function login(event) {
@@ -96,6 +125,7 @@
     }
 
     function clearSession() {
+        stopFederationKeepalive();
         token = '';
         currentAdminId = '';
         sessionStorage.removeItem(TOKEN_KEY);
