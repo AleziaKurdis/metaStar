@@ -2,10 +2,7 @@
 declare(strict_types=1);
 
 $config = require dirname(__DIR__, 2) . '/config/config.php';
-$serverName = trim((string)($config['metaverse_nick_name'] ?? ''));
-if ($serverName === '') {
-    $serverName = trim((string)($config['metaverse_name'] ?? ''));
-}
+$serverName = trim((string)($config['metaverse_name'] ?? ''));
 if ($serverName === '') {
     $serverName = 'Overte Metaverse';
 }
