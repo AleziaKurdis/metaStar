@@ -19,9 +19,9 @@ final class FederationService
     }
 
     /**
-     * Run federation propagation using configurable intervals:
-     * the global timer defaults to ten minutes, while peer and referral
-     * checks default to six hours. The optional transport is a test seam.
+     * Run federation propagation with production intervals fixed at ten minutes
+     * and six hours. Short intervals are honored only when debug mode is enabled
+     * on a test installation. The optional transport is a test seam.
      *
      * Expected peer response:
      *   {"status":"success","data":{"federation":[...]}}
@@ -39,8 +39,13 @@ final class FederationService
             throw new RuntimeException('The current Directory Server URL is not configured.');
         }
         $transport ??= static fn(string $url, string $node): array => self::fetchPropagation($url, $node);
-        $globalInterval = max(1, (int)($config['federation_propagation_interval_seconds'] ?? 600));
-        $peerInterval = max(1, (int)($config['federation_peer_interval_seconds'] ?? 21600));
+        $allowTestIntervals = !empty($config['debug']['enabled']);
+        $globalInterval = $allowTestIntervals
+            ? max(1, (int)($config['federation_propagation_interval_seconds'] ?? 600))
+            : 600;
+        $peerInterval = $allowTestIntervals
+            ? max(1, (int)($config['federation_peer_interval_seconds'] ?? 21600))
+            : 21600;
 
         // Claim the global timer atomically so simultaneous heartbeats cannot
         // launch duplicate propagation runs.
