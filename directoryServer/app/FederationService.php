@@ -71,13 +71,6 @@ final class FederationService
             } catch (\Throwable $error) {
                 continue;
             }
-            if (($response['status'] ?? '') === 'distrust') {
-                if (!empty($directoryServer['id'])) {
-                    $store->delete('federation', (string)$directoryServer['id']);
-                }
-                $result['federation_peer'] = 'distrusted';
-                break;
-            }
             if (($response['status'] ?? '') !== 'success' || !isset($response['data']['federation']) ||
                 !is_array($response['data']['federation'])) {
                 continue;
@@ -101,16 +94,6 @@ final class FederationService
                 try {
                     $response = $transport($url, $currentNode);
                 } catch (\Throwable $error) {
-                    continue;
-                }
-                if (($response['status'] ?? '') === 'distrust') {
-                    if (!empty($referral['id'])) {
-                        $store->update('federation_referrals', (string)$referral['id'], [
-                            'trustStatus' => 'distrusted',
-                            'distrustedAt' => gmdate('c', $now),
-                        ]);
-                    }
-                    self::removeFederationNode($store, $url);
                     continue;
                 }
                 if (($response['status'] ?? '') === 'success' && isset($response['data']['federation']) &&
