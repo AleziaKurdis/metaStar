@@ -325,63 +325,6 @@ final class FederationService
         return $result;
     }
     /**
-     * Verify that the connecting IP matches an address published by the
-     * hostname in the claimed originator URL.
-     *
-     * This is an IP/DNS consistency check, not cryptographic authentication.
-     * Deployments behind reverse proxies or CDNs need an explicit trusted-proxy
-     * design; forwarded-IP headers are deliberately not trusted here.
-     */
-    public static function callerMatchesNode(
-        string $node,
-        ?string $remoteAddress = null,
-        ?callable $resolver = null
-    ): bool {
-        try {
-            $normalizedNode = self::normalizeReferralUrl($node);
-        } catch (\Throwable $error) {
-            return false;
-        }
-
-        $remoteAddress ??= (string)($_SERVER['REMOTE_ADDR'] ?? '');
-        $remoteBinary = filter_var($remoteAddress, FILTER_VALIDATE_IP) !== false
-            ? @inet_pton($remoteAddress)
-            : false;
-        if ($remoteBinary === false) {
-            return false;
-        }
-
-        $host = (string)parse_url($normalizedNode, PHP_URL_HOST);
-        if ($resolver !== null) {
-            $addresses = $resolver($host);
-        } else {
-            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-            $addresses = [];
-            foreach (is_array($records) ? $records : [] as $record) {
-                if (($record['type'] ?? '') === 'A' && !empty($record['ip'])) {
-                    $addresses[] = (string)$record['ip'];
-                } elseif (($record['type'] ?? '') === 'AAAA' && !empty($record['ipv6'])) {
-                    $addresses[] = (string)$record['ipv6'];
-                }
-            }
-        }
-
-        if (!is_array($addresses)) {
-            return false;
-        }
-        foreach ($addresses as $address) {
-            if (!is_string($address) || filter_var($address, FILTER_VALIDATE_IP) === false) {
-                continue;
-            }
-            $addressBinary = @inet_pton($address);
-            if ($addressBinary !== false && hash_equals($addressBinary, $remoteBinary)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Check whether a propagation request claims a Directory Server URL
      * already known through the local Federation List or configured Referrals.
      * This is membership-based trust, not cryptographic sender authentication.
