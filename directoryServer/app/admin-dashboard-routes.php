@@ -71,6 +71,10 @@ $router->add('POST', '/api/v1/admin/federation/trigger', static function (array 
     // The admin dashboard can keep federation timers running on servers
     // that have no registered domains. This deliberately does not update
     // domain heartbeat or activity records.
+    // Keep the local Directory Server in the Federation List even when
+    // this server has no registered domains sending heartbeats.
+    FederationService::manageCurrentDirectory($store, $config);
+
     Http::success([
         'propagation' => FederationService::TimerLoopPropagation($store, $config),
     ]);
