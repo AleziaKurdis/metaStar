@@ -883,7 +883,7 @@
             urlCell.textContent = referral.url || '—';
 
             const nameCell = document.createElement('td');
-            nameCell.textContent = referral.metaverse_name || (referral.status === 'distrusted' ? 'Distrusted' : (referral.status === 'unavailable' ? 'Unavailable' : '—'));
+            nameCell.textContent = referral.metaverse_name || (referral.status === 'unavailable' ? 'Unavailable' : '—');
 
             const descriptionCell = document.createElement('td');
             const fullDescription = referral.metaverse_description || '';

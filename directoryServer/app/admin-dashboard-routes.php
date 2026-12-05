@@ -140,9 +140,11 @@ $router->add('POST', '/api/v1/federation/propagation', static function (array $p
     $body = Http::body();
     $node = $body['node'] ?? null;
     if (!is_string($node) || !FederationService::isTrustedPropagationNode($store, $node)) {
+        // This is an authorization rejection, not an instruction to permanently
+        // distrust the peer. The caller may simply not have been added here yet.
         Http::json([
-            'status' => 'distrust',
-            'message' => 'The requesting Directory Server is not present in this server Federation List or Referrals.',
+            'status' => 'not_trusted',
+            'message' => 'The requesting Directory Server is not currently present in this server Federation List or Referrals.',
         ]);
     }
 
@@ -162,27 +164,17 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
     $referrals = [];
     foreach ($store->all('federation_referrals') as $referral) {
         $trustStatus = ($referral['trustStatus'] ?? 'trusted') === 'distrusted' ? 'distrusted' : 'trusted';
-        if ($trustStatus === 'distrusted') {
-            $referrals[] = [
-                'id' => (string)($referral['id'] ?? ''),
-                'url' => (string)($referral['url'] ?? ''),
-                'when_created' => (string)($referral['whenCreated'] ?? ''),
-                'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
-                'trust_status' => 'distrusted',
-                'distrusted_at' => (string)($referral['distrustedAt'] ?? ''),
-                'status' => 'distrusted',
-            ];
-            continue;
-        }
         try {
+            // Trust is local policy; it must not hide the remote server's identity
+            // or public metadata from the administrator.
             $metadata = FederationService::fetchMetaverseInfo((string)($referral['url'] ?? ''));
             $referrals[] = [
                 'id' => (string)($referral['id'] ?? ''),
                 'url' => (string)($referral['url'] ?? ''),
                 'when_created' => (string)($referral['whenCreated'] ?? ''),
                 'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
-                'trust_status' => 'trusted',
-                'status' => 'online',
+                'trust_status' => $trustStatus,
+                'status' => $trustStatus === 'distrusted' ? 'distrusted' : 'online',
                 'metaverse_name' => (string)($metadata['metaverse_name'] ?? ''),
                 'metaverse_nick_name' => (string)($metadata['metaverse_nick_name'] ?? ''),
                 'metaverse_description' => (string)($metadata['metaverse_description'] ?? ''),
@@ -194,8 +186,8 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
                 'url' => (string)($referral['url'] ?? ''),
                 'when_created' => (string)($referral['whenCreated'] ?? ''),
                 'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
-                'trust_status' => 'trusted',
-                'status' => 'unavailable',
+                'trust_status' => $trustStatus,
+                'status' => $trustStatus === 'distrusted' ? 'distrusted' : 'unavailable',
                 'error' => $error->getMessage(),
             ];
         }

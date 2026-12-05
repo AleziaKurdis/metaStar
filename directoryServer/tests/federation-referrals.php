@@ -183,6 +183,7 @@ $transportCalls = [];
 $fakeTransport = static function (string $url, string $node) use (&$transportCalls, $incoming): array {
     $transportCalls[] = [$url, $node];
     if ($url === 'https://referral.example.org') {
+        // Older servers used "distrust" for an authorization rejection.
         return ['status' => 'distrust'];
     }
     return ['status' => 'success', 'data' => ['federation' => $incoming]];
@@ -213,7 +214,7 @@ if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode !== null ||
     ($timerState['processingTime'] ?? 0) !== $syncNow ||
     ($timerState['referralCheckLastProcessingTime'] ?? 0) !== $syncNow) {
-    throw new RuntimeException('Federation merge, distrust removal, or timer persistence failed.');
+    throw new RuntimeException('Federation merge or timer persistence failed.');
 }
 
 // Test-only overrides must not affect production when debug mode is disabled.
