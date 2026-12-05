@@ -212,7 +212,7 @@ $timerState = $syncStore->first('federation_state', static fn(array $entry): boo
 if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     ($existing['name'] ?? '') !== 'New name' || ($existing['lastProcessedTime'] ?? 0) !== 77 ||
     ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode === null ||
-    ($referralNode['trustStatus'] ?? 'trusted') === 'distrusted' ||
+    ($referralNode['trustStatus'] ?? 'trusted') !== 'trusted' ||
     ($timerState['processingTime'] ?? 0) !== $syncNow ||
     ($timerState['referralCheckLastProcessingTime'] ?? 0) !== $syncNow) {
     throw new RuntimeException('Federation merge, distrust removal, or timer persistence failed.');
