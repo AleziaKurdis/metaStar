@@ -95,7 +95,7 @@ final class FederationService
         if (($now - $referralCheckTime) > $peerInterval) {
             foreach ($store->all('federation_referrals') as $referral) {
                 $url = (string)($referral['url'] ?? '');
-                if ($url === '') {
+                if ($url === '' || ($referral['trustStatus'] ?? 'trusted') === 'distrusted') {
                     continue;
                 }
                 try {
@@ -104,6 +104,12 @@ final class FederationService
                     continue;
                 }
                 if (($response['status'] ?? '') === 'distrust') {
+                    if (!empty($referral['id'])) {
+                        $store->update('federation_referrals', (string)$referral['id'], [
+                            'trustStatus' => 'distrusted',
+                            'distrustedAt' => gmdate('c', $now),
+                        ]);
+                    }
                     self::removeFederationNode($store, $url);
                     continue;
                 }
@@ -153,6 +159,11 @@ final class FederationService
             } catch (\Throwable $error) {
                 continue;
             }
+            // A locally distrusted referral must not be reintroduced by a peer's
+            // additive Federation List response.
+            if (self::isDistrustedReferralNode($store, $node)) {
+                continue;
+            }
             $existing = $store->first('federation', static fn(array $record): bool => ($record['node'] ?? '') === $node);
             $publicFields = [
                 'node' => $node,
@@ -179,6 +190,33 @@ final class FederationService
                 ]));
             }
         }
+    }
+
+    private static function isDistrustedReferralNode(JsonStore $store, string $node): bool
+    {
+        try {
+            $normalizedNode = self::normalizeReferralUrl($node);
+        } catch (\\Throwable $error) {
+            return false;
+        }
+
+        foreach ($store->all('federation_referrals') as $referral) {
+            if (($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
+                continue;
+            }
+            $url = $referral['url'] ?? null;
+            if (!is_string($url) || $url === '') {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($url) === $normalizedNode) {
+                    return true;
+                }
+            } catch (\\Throwable $error) {
+                continue;
+            }
+        }
+        return false;
     }
 
     private static function removeFederationNode(JsonStore $store, string $url): void
@@ -405,7 +443,7 @@ final class FederationService
                 continue;
             }
             $url = $referral['url'] ?? null;
-            if (is_string($url) && trim($url) !== '') {
+            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
                 $urls[] = $url;
             }
         }
