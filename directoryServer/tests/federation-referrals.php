@@ -211,11 +211,10 @@ $referralNode = $syncStore->first('federation', static fn(array $entry): bool =>
 $timerState = $syncStore->first('federation_state', static fn(array $entry): bool => ($entry['id'] ?? '') === 'timers');
 if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     ($existing['name'] ?? '') !== 'New name' || ($existing['lastProcessedTime'] ?? 0) !== 77 ||
-    ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode === null ||
-    ($referralNode['trustStatus'] ?? 'trusted') !== 'trusted' ||
+    ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode !== null ||
     ($timerState['processingTime'] ?? 0) !== $syncNow ||
     ($timerState['referralCheckLastProcessingTime'] ?? 0) !== $syncNow) {
-    throw new RuntimeException('Federation merge, distrust removal, or timer persistence failed.');
+    throw new RuntimeException('Federation merge or timer persistence failed.');
 }
 
 // Test-only overrides must not affect production when debug mode is disabled.
