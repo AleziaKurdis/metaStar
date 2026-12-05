@@ -196,7 +196,7 @@ final class FederationService
     {
         try {
             $normalizedNode = self::normalizeReferralUrl($node);
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             return false;
         }
 
@@ -212,7 +212,7 @@ final class FederationService
                 if (self::normalizeReferralUrl($url) === $normalizedNode) {
                     return true;
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -351,6 +351,11 @@ final class FederationService
         try {
             $normalizedNode = self::normalizeReferralUrl($node);
         } catch (\Throwable $error) {
+            return false;
+        }
+
+        // Explicit distrust takes precedence over any stale Federation List entry.
+        if (self::isDistrustedReferralNode($store, $normalizedNode)) {
             return false;
         }
 
