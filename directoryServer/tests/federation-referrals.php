@@ -183,7 +183,8 @@ $transportCalls = [];
 $fakeTransport = static function (string $url, string $node) use (&$transportCalls, $incoming): array {
     $transportCalls[] = [$url, $node];
     if ($url === 'https://referral.example.org') {
-        return ['status' => 'not_trusted'];
+        // Older servers used "distrust" for an authorization rejection.
+        return ['status' => 'distrust'];
     }
     return ['status' => 'success', 'data' => ['federation' => $incoming]];
 };
