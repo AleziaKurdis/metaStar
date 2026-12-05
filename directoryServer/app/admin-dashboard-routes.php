@@ -244,11 +244,11 @@ $router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static
                 if (FederationService::normalizeReferralUrl($node) === $removedNode && !empty($entry['id'])) {
                     $store->delete('federation', (string)$entry['id']);
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
-    } catch (\\Throwable $error) {
+    } catch (\Throwable $error) {
         // The referral itself is still deleted even if legacy data has an invalid URL.
     }
 
