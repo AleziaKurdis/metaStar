@@ -252,17 +252,18 @@ $router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static
         // The referral itself is still deleted even if legacy data has an invalid URL.
     }
 
-    // Make the next propagation run re-check the remaining referrals promptly.
+    // Start the referral interval now, so the remaining referrals are not
+    // checked again immediately after a referral is removed.
     $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
     if ($timerState === null) {
         $store->insert('federation_state', [
             'id' => 'timers',
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => time(),
         ]);
     } else {
         $store->update('federation_state', 'timers', [
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => time(),
         ]);
     }
 
