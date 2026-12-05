@@ -221,9 +221,51 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
 
 $router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
     $requireDashboardAdmin($auth);
+    $referral = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$params['referralId']);
+    if ($referral === null) {
+        Http::failure('Referral not found.', 404);
+    }
+
+    $referralUrl = (string)($referral['url'] ?? '');
     if (!$store->delete('federation_referrals', (string)$params['referralId'])) {
         Http::failure('Referral not found.', 404);
     }
+
+    // Removing a referral also removes that Directory Server from our local
+    // Federation List, if it is currently present.
+    try {
+        $removedNode = FederationService::normalizeReferralUrl($referralUrl);
+        foreach ($store->all('federation') as $entry) {
+            $node = (string)($entry['node'] ?? '');
+            if ($node === '') {
+                continue;
+            }
+            try {
+                if (FederationService::normalizeReferralUrl($node) === $removedNode && !empty($entry['id'])) {
+                    $store->delete('federation', (string)$entry['id']);
+                }
+            } catch (\\Throwable $error) {
+                continue;
+            }
+        }
+    } catch (\\Throwable $error) {
+        // The referral itself is still deleted even if legacy data has an invalid URL.
+    }
+
+    // Make the next propagation run re-check the remaining referrals promptly.
+    $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
+    if ($timerState === null) {
+        $store->insert('federation_state', [
+            'id' => 'timers',
+            'processingTime' => 0,
+            'referralCheckLastProcessingTime' => 0,
+        ]);
+    } else {
+        $store->update('federation_state', 'timers', [
+            'referralCheckLastProcessingTime' => 0,
+        ]);
+    }
+
     Http::success(['deleted' => true]);
 });
 
