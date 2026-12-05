@@ -19,9 +19,9 @@ final class FederationService
     }
 
     /**
-     * Run federation propagation on its two independent schedules:
-     * one Federation List peer at most every ten minutes, and all manual
-     * referrals every six hours. The optional transport is a test seam.
+     * Run federation propagation with production intervals fixed at ten minutes
+     * and six hours. Short intervals are honored only when debug mode is enabled
+     * on a test installation. The optional transport is a test seam.
      *
      * Expected peer response:
      *   {"status":"success","data":{"federation":[...]}}
@@ -39,10 +39,17 @@ final class FederationService
             throw new RuntimeException('The current Directory Server URL is not configured.');
         }
         $transport ??= static fn(string $url, string $node): array => self::fetchPropagation($url, $node);
+        $allowTestIntervals = !empty($config['debug']['enabled']);
+        $globalInterval = $allowTestIntervals
+            ? max(1, (int)($config['federation_propagation_interval_seconds'] ?? 600))
+            : 600;
+        $peerInterval = $allowTestIntervals
+            ? max(1, (int)($config['federation_peer_interval_seconds'] ?? 21600))
+            : 21600;
 
         // Claim the global timer atomically so simultaneous heartbeats cannot
         // launch duplicate propagation runs.
-        if (!$store->claimTimestamp('federation_state', 'timers', 'processingTime', $now, 600, [
+        if (!$store->claimTimestamp('federation_state', 'timers', 'processingTime', $now, $globalInterval, [
             'processingTime' => 0,
             'referralCheckLastProcessingTime' => 0,
         ])) {
@@ -56,7 +63,7 @@ final class FederationService
                 continue;
             }
             $lastProcessed = (int)($directoryServer['lastProcessedTime'] ?? 0);
-            if (($now - $lastProcessed) <= 21600) {
+            if (($now - $lastProcessed) <= $peerInterval) {
                 continue;
             }
             try {
@@ -85,7 +92,7 @@ final class FederationService
 
         $state = self::getPropagationState($store);
         $referralCheckTime = (int)($state['referralCheckLastProcessingTime'] ?? 0);
-        if (($now - $referralCheckTime) > 21600) {
+        if (($now - $referralCheckTime) > $peerInterval) {
             foreach ($store->all('federation_referrals') as $referral) {
                 $url = (string)($referral['url'] ?? '');
                 if ($url === '') {
