@@ -161,6 +161,19 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
     $requireDashboardAdmin($auth);
     $referrals = [];
     foreach ($store->all('federation_referrals') as $referral) {
+        $trustStatus = ($referral['trustStatus'] ?? 'trusted') === 'distrusted' ? 'distrusted' : 'trusted';
+        if ($trustStatus === 'distrusted') {
+            $referrals[] = [
+                'id' => (string)($referral['id'] ?? ''),
+                'url' => (string)($referral['url'] ?? ''),
+                'when_created' => (string)($referral['whenCreated'] ?? ''),
+                'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
+                'trust_status' => 'distrusted',
+                'distrusted_at' => (string)($referral['distrustedAt'] ?? ''),
+                'status' => 'distrusted',
+            ];
+            continue;
+        }
         try {
             $metadata = FederationService::fetchMetaverseInfo((string)($referral['url'] ?? ''));
             $referrals[] = [
@@ -168,6 +181,7 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
                 'url' => (string)($referral['url'] ?? ''),
                 'when_created' => (string)($referral['whenCreated'] ?? ''),
                 'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
+                'trust_status' => 'trusted',
                 'status' => 'online',
                 'metaverse_name' => (string)($metadata['metaverse_name'] ?? ''),
                 'metaverse_nick_name' => (string)($metadata['metaverse_nick_name'] ?? ''),
@@ -180,6 +194,7 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
                 'url' => (string)($referral['url'] ?? ''),
                 'when_created' => (string)($referral['whenCreated'] ?? ''),
                 'when_modified' => (string)($referral['whenModified'] ?? $referral['whenCreated'] ?? ''),
+                'trust_status' => 'trusted',
                 'status' => 'unavailable',
                 'error' => $error->getMessage(),
             ];
@@ -196,19 +211,37 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
         if (FederationService::isCurrentDirectoryServer($url, $config)) {
             Http::failure('You cannot refer this Directory Server to itself.', 400);
         }
-        if ($store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url)) {
-            Http::failure('This referral is already registered.', 409);
+        $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);
+        if ($existingReferral !== null) {
+            if (($existingReferral['trustStatus'] ?? 'trusted') !== 'distrusted') {
+                Http::failure('This referral is already registered.', 409);
+            }
+            $record = $store->update('federation_referrals', (string)$existingReferral['id'], [
+                'trustStatus' => 'trusted',
+                'distrustedAt' => null,
+                'whenModified' => gmdate('c'),
+            ]) ?? $existingReferral;
+        } else {
+            FederationService::fetchMetaverseInfo($url);
+            $record = $store->insert('federation_referrals', [
+                'id' => JsonStore::uuid(),
+                'url' => $url,
+                'whenCreated' => gmdate('c'),
+                'trustStatus' => 'trusted',
+            ]);
         }
-        FederationService::fetchMetaverseInfo($url);
-        $record = $store->insert('federation_referrals', [
-            'id' => JsonStore::uuid(), 'url' => $url, 'whenCreated' => gmdate('c')
-        ]);
 
-        // A newly added referral should be checked on the next propagation
-        // run rather than waiting for the normal six-hour referral interval.
+        // New and restored referrals should be checked on the next propagation run.
         $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
-        if ($timerState !== null) {
+        if ($timerState === null) {
+            $store->insert('federation_state', [
+                'id' => 'timers',
+                'processingTime' => 0,
+                'referralCheckLastProcessingTime' => 0,
+            ]);
+        } else {
             $store->update('federation_state', 'timers', [
+                'processingTime' => 0,
                 'referralCheckLastProcessingTime' => 0,
             ]);
         }
@@ -227,11 +260,16 @@ $router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static
     }
 
     $referralUrl = (string)($referral['url'] ?? '');
-    if (!$store->delete('federation_referrals', (string)$params['referralId'])) {
+    $updatedReferral = $store->update('federation_referrals', (string)$params['referralId'], [
+        'trustStatus' => 'distrusted',
+        'distrustedAt' => gmdate('c'),
+        'whenModified' => gmdate('c'),
+    ]);
+    if ($updatedReferral === null) {
         Http::failure('Referral not found.', 404);
     }
 
-    // Removing a referral also removes that Directory Server from our local
+    // Distrusting a referral also removes that Directory Server from our local
     // Federation List, if it is currently present.
     try {
         $removedNode = FederationService::normalizeReferralUrl($referralUrl);
@@ -249,25 +287,57 @@ $router->add('DELETE', '/api/v1/admin/federation/referrals/{referralId}', static
             }
         }
     } catch (\Throwable $error) {
-        // The referral itself is still deleted even if legacy data has an invalid URL.
+        // The distrust record is retained even if legacy data has an invalid URL.
     }
 
-    // Start the referral interval now, so the remaining referrals are not
-    // checked again immediately after a referral is removed.
+    // Make the distrust effective on the next dashboard-triggered propagation run.
     $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
     if ($timerState === null) {
         $store->insert('federation_state', [
             'id' => 'timers',
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => time(),
+            'referralCheckLastProcessingTime' => 0,
         ]);
     } else {
         $store->update('federation_state', 'timers', [
-            'referralCheckLastProcessingTime' => time(),
+            'processingTime' => 0,
+            'referralCheckLastProcessingTime' => 0,
         ]);
     }
 
-    Http::success(['deleted' => true]);
+    Http::success(['distrusted' => true]);
+});
+
+$router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $referral = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$params['referralId']);
+    if ($referral === null) {
+        Http::failure('Referral not found.', 404);
+    }
+    $updated = $store->update('federation_referrals', (string)$params['referralId'], [
+        'trustStatus' => 'trusted',
+        'distrustedAt' => null,
+        'whenModified' => gmdate('c'),
+    ]);
+    if ($updated === null) {
+        Http::failure('Referral not found.', 404);
+    }
+
+    $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
+    if ($timerState === null) {
+        $store->insert('federation_state', [
+            'id' => 'timers',
+            'processingTime' => 0,
+            'referralCheckLastProcessingTime' => 0,
+        ]);
+    } else {
+        $store->update('federation_state', 'timers', [
+            'processingTime' => 0,
+            'referralCheckLastProcessingTime' => 0,
+        ]);
+    }
+
+    Http::success(['restored' => true, 'referral' => $updated]);
 });
 
 $router->add('GET', '/api/v1/admin/ice/status', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
