@@ -139,12 +139,21 @@ $router->add('GET', '/api/v1/admin/federation', static function (array $params, 
 $router->add('POST', '/api/v1/federation/propagation', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     $body = Http::body();
     $node = $body['node'] ?? null;
-    if (!is_string($node) || !FederationService::isTrustedPropagationNode($store, $node)) {
-        // This is an authorization rejection, not an instruction to permanently
-        // distrust the peer. The caller may simply not have been added here yet.
+
+    // Verify the connecting IP against DNS addresses for the claimed originator.
+    // Forwarded-IP headers are intentionally not trusted.
+    if (!is_string($node) || !FederationService::callerMatchesNode($node)) {
         Http::json([
-            'status' => 'not_trusted',
-            'message' => 'The requesting Directory Server is not currently present in this server Federation List or Referrals.',
+            'status' => 'distrust',
+            'message' => 'The caller does not match the Directory Server URL supplied in the node parameter.',
+        ]);
+    }
+
+    // Apply local trust policy only after the caller identity check succeeds.
+    if (!FederationService::isTrustedPropagationNode($store, $node)) {
+        Http::json([
+            'status' => 'distrust',
+            'message' => 'The requesting Directory Server is not trusted by this server.',
         ]);
     }
 
