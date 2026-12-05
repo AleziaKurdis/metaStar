@@ -883,7 +883,7 @@
             urlCell.textContent = referral.url || '—';
 
             const nameCell = document.createElement('td');
-            nameCell.textContent = referral.metaverse_name || (referral.status === 'unavailable' ? 'Unavailable' : '—');
+            nameCell.textContent = referral.metaverse_name || (referral.status === 'distrusted' ? 'Distrusted' : (referral.status === 'unavailable' ? 'Unavailable' : '—'));
 
             const descriptionCell = document.createElement('td');
             const fullDescription = referral.metaverse_description || '';
@@ -900,27 +900,40 @@
             placeCell.textContent = referral.default_place || '—';
 
             const modifiedCell = document.createElement('td');
-            const modified = referral.when_modified || referral.when_created || '';
+            const modified = referral.distrusted_at || referral.when_modified || referral.when_created || '';
             modifiedCell.textContent = dateTimeText(modified);
+            if (referral.trust_status === 'distrusted') {
+                const status = document.createElement('div');
+                status.className = 'pill warn';
+                status.textContent = 'Distrusted';
+                modifiedCell.appendChild(status);
+            }
 
             const actionsCell = document.createElement('td');
             actionsCell.className = 'actions-cell';
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.className = 'secondary-button danger-button table-action';
-            remove.textContent = 'Remove';
-            remove.addEventListener('click', async () => {
-                if (!window.confirm('Remove this Directory Server from your referral list?')) return;
-                remove.disabled = true;
+            const distrusted = referral.trust_status === 'distrusted';
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = distrusted
+                ? 'secondary-button table-action'
+                : 'secondary-button danger-button table-action';
+            action.textContent = distrusted ? 'Restore trust' : 'Distrust';
+            action.addEventListener('click', async () => {
+                const message = distrusted
+                    ? 'Restore trust in this Directory Server and allow federation propagation again?'
+                    : 'Distrust this Directory Server? Its referral record will be retained, but propagation will be refused.';
+                if (!window.confirm(message)) return;
+                action.disabled = true;
                 try {
-                    await request(API + '/admin/federation/referrals/' + idPath(referral.id), { method: 'DELETE' });
-                    await loadFederationReferrals();
+                    const path = API + '/admin/federation/referrals/' + idPath(referral.id);
+                    await request(distrusted ? path + '/restore' : path, { method: distrusted ? 'POST' : 'DELETE' });
+                    await Promise.all([loadFederationReferrals(), loadFederationList()]);
                 } catch (error) {
                     showMessage(error.message);
-                    remove.disabled = false;
+                    action.disabled = false;
                 }
             });
-            actionsCell.appendChild(remove);
+            actionsCell.appendChild(action);
             row.append(urlCell, nameCell, descriptionCell, placeCell, modifiedCell, actionsCell);
             tbody.appendChild(row);
         });
