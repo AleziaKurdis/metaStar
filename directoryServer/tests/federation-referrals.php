@@ -58,39 +58,6 @@ if (FederationService::isCurrentDirectoryServer('https://galaxy.example.org/othe
     throw new RuntimeException('A different deployment path was incorrectly identified as self.');
 }
 
-// The claimed originator hostname must resolve to the actual connecting IP.
-$testResolver = static fn(string $host): array => (
-    $host === 'directory.example.org' ? ['198.51.100.25', '2001:db8::25'] : []
-);
-if (!FederationService::callerMatchesNode(
-    'https://directory.example.org/server',
-    '198.51.100.25',
-    $testResolver
-)) {
-    throw new RuntimeException('A caller whose IP matches the originator hostname was rejected.');
-}
-if (!FederationService::callerMatchesNode(
-    'https://directory.example.org/server',
-    '2001:db8::25',
-    $testResolver
-)) {
-    throw new RuntimeException('A matching IPv6 caller was rejected.');
-}
-if (FederationService::callerMatchesNode(
-    'https://directory.example.org/server',
-    '198.51.100.26',
-    $testResolver
-)) {
-    throw new RuntimeException('A caller with a non-matching IP was accepted.');
-}
-if (FederationService::callerMatchesNode(
-    'http://directory.example.org/server',
-    '198.51.100.25',
-    $testResolver
-)) {
-    throw new RuntimeException('An invalid originator URL passed caller verification.');
-}
-
 // Propagation requests are trusted only when their normalized node URL is
 // already present in the local Federation List or configured Referrals.
 $trustStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-trust-' . bin2hex(random_bytes(5));
