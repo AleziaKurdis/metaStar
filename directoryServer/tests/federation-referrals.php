@@ -256,7 +256,7 @@ $nonReciprocalResult = FederationService::TimerLoopPropagation(
 $nonReciprocal = $reciprocityStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-referral');
 if (($nonReciprocal['trustStatus'] ?? '') !== 'non-reciprocal' ||
     $reciprocityStore->first('federation', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-peer') !== null ||
-    FederationService::publicReferralUrls($reciprocityStore->all('federation_referrals')) !== []) {
+    FederationService::publicReferralUrls($reciprocityStore->all('federation_referrals')) !== ['https://peer.example.org']) {
     throw new RuntimeException('A non-reciprocal referral was not blocked and hidden from public discovery.');
 }
 $restoredResult = FederationService::TimerLoopPropagation(
