@@ -199,6 +199,74 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
     Http::success(['referrals' => $referrals]);
 });
 
+$router->add('POST', '/api/v1/admin/federation/referrals/check', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $currentNode = DomainService::metaverseBaseUrl($config);
+    $results = [];
+    foreach ($store->all('federation_referrals') as $referral) {
+        $id = (string)($referral['id'] ?? '');
+        $url = (string)($referral['url'] ?? '');
+        $trustStatus = (string)($referral['trustStatus'] ?? 'trusted');
+        if ($id === '' || $url === '' || $trustStatus === 'distrusted') {
+            continue;
+        }
+        try {
+            $reciprocal = FederationService::verifyReferralReciprocity($store, $url, $currentNode);
+            $results[] = [
+                'id' => $id,
+                'trust_status' => $reciprocal ? 'trusted' : 'non-reciprocal',
+                'status' => 'checked',
+            ];
+        } catch (\\Throwable $error) {
+            // A failed request is inconclusive. Preserve the last known trust status.
+            $results[] = [
+                'id' => $id,
+                'trust_status' => $trustStatus,
+                'status' => 'unavailable',
+                'message' => $error->getMessage(),
+            ];
+        }
+    }
+    Http::success([
+        'checked' => count(array_filter($results, static fn(array $item): bool => $item['status'] === 'checked')),
+        'unavailable' => count(array_filter($results, static fn(array $item): bool => $item['status'] === 'unavailable')),
+        'results' => $results,
+    ]);
+});
+
+$router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/check', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $referral = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$params['referralId']);
+    if ($referral === null) {
+        Http::failure('Referral not found.', 404);
+    }
+    $trustStatus = (string)($referral['trustStatus'] ?? 'trusted');
+    if ($trustStatus === 'distrusted') {
+        Http::failure('Restore this referral before checking reciprocity.', 409);
+    }
+    try {
+        $reciprocal = FederationService::verifyReferralReciprocity(
+            $store,
+            (string)($referral['url'] ?? ''),
+            DomainService::metaverseBaseUrl($config)
+        );
+        Http::success([
+            'checked' => true,
+            'trust_status' => $reciprocal ? 'trusted' : 'non-reciprocal',
+            'message' => $reciprocal
+                ? 'Reciprocity confirmed. The remote Directory Server refers back to this server.'
+                : 'The remote Directory Server does not currently refer back.',
+        ]);
+    } catch (\\Throwable $error) {
+        // Keep the last known status when the remote server cannot be reached.
+        Http::success([
+            'checked' => false,
+            'trust_status' => $trustStatus,
+            'message' => 'The reciprocity check was unavailable. The previous trust status was preserved: ' . $error->getMessage(),
+        ]);
+    }
+});
+
 $router->add('POST', '/api/v1/admin/federation/referrals', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
     $requireDashboardAdmin($auth);
     $body = Http::body();
