@@ -155,6 +155,20 @@ $router->add('POST', '/api/v1/federation/propagation', static function (array $p
     ]);
 });
 
+$router->add('POST', '/api/v1/federation/referral-request', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
+    try {
+        $result = FederationNotificationService::receive(
+            $store,
+            $config,
+            Http::body(),
+            (string)($_SERVER['REMOTE_ADDR'] ?? '')
+        );
+        Http::success($result);
+    } catch (\\Throwable $error) {
+        Http::failure($error->getMessage(), 400);
+    }
+});
+
 $router->add('GET', '/api/v1/federation/referral', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     Http::success([
         'referrals' => FederationService::publicReferralUrls($store->all('federation_referrals'))
@@ -275,7 +289,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
         if (FederationService::isCurrentDirectoryServer($url, $config)) {
             Http::failure('You cannot refer this Directory Server to itself.', 400);
         }
-        $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);
+        $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);\n        $isNewReferral = $existingReferral === null;
         if ($existingReferral !== null) {
             if (($existingReferral['trustStatus'] ?? 'trusted') === 'trusted') {
                 Http::failure('This referral is already registered.', 409);
@@ -333,8 +347,26 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             ]);
         }
 
-        Http::success(['referral' => $record, 'reciprocity_check' => $reciprocityCheck]);
+        $notification = ['sent' => false, 'message' => 'Notification not sent because this referral already existed.'];\n        if ($isNewReferral) {\n            try {\n                $notification = FederationNotificationService::notifyRemote($url, $config);\n            } catch (\\Throwable $notificationError) {\n                $notification = ['sent' => false, 'message' => $notificationError->getMessage()];\n            }\n        }\n\n        Http::success(['referral' => $record, 'reciprocity_check' => $reciprocityCheck, 'notification' => $notification]);
     } catch (\Throwable $error) {
+        Http::failure($error->getMessage(), 400);
+    }
+});
+
+$router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/notify', static function (array $params, JsonStore $store, Auth $auth, array $config) use ($requireDashboardAdmin): never {
+    $requireDashboardAdmin($auth);
+    $referral = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$params['referralId']);
+    if ($referral === null) {
+        Http::failure('Referral not found.', 404);
+    }
+    if (($referral['trustStatus'] ?? 'trusted') !== 'non-reciprocal') {
+        Http::failure('Notifications can only be sent for non-reciprocal referrals.', 409);
+    }
+    try {
+        Http::success([
+            'notification' => FederationNotificationService::notifyRemote((string)($referral['url'] ?? ''), $config)
+        ]);
+    } catch (\\Throwable $error) {
         Http::failure($error->getMessage(), 400);
     }
 });
