@@ -77,6 +77,11 @@
 .federation-table .federation-description-cell{max-width:280px;white-space:normal;line-height:1.45;cursor:help}
 .federation-table td:nth-child(2){min-width:150px}
 .federation-table td:nth-child(4){max-width:180px;white-space:normal}
-.federation-table td:nth-child(5){min-width:145px}
+.federation-table td:nth-child(5){min-width:130px;white-space:nowrap}
+.federation-table td:nth-child(6){min-width:145px}
+.federation-table .federation-trust-status{font-weight:600}
+.federation-table .status-trusted{color:var(--success,#27845b)}
+.federation-table .status-non-reciprocal{color:var(--warning,#a66b16)}
+.federation-table .status-distrusted{color:var(--danger,#b74747)}
 .federation-table .actions-cell{white-space:nowrap}
 .federation-referral-list{display:block;margin-top:16px}
