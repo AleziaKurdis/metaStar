@@ -98,7 +98,7 @@ final class FederationService
                 }
                 try {
                     $published = $referralTransport($url);
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
                 if (($published['status'] ?? '') !== 'success' ||
@@ -115,7 +115,7 @@ final class FederationService
                             $isReciprocal = true;
                             break;
                         }
-                    } catch (\\Throwable $error) {
+                    } catch (\Throwable $error) {
                         continue;
                     }
                 }
@@ -141,7 +141,7 @@ final class FederationService
                 }
                 try {
                     $response = $transport($url, $currentNode);
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
                 if (($response['status'] ?? '') === 'success' && isset($response['data']['federation']) &&
