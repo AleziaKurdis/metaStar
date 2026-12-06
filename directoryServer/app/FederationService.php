@@ -571,7 +571,8 @@ final class FederationService
     }
 
     /**
-     * Return only distinct, non-empty referrals that are currently trusted.
+     * Return configured referrals except those explicitly distrusted. Non-reciprocal URLs
+     * remain visible so the other server can discover the relationship and restore reciprocity.
      * Local referral metadata such as IDs and creation timestamps is not exposed.
      */
     public static function publicReferralUrls(array $referrals): array
@@ -582,7 +583,7 @@ final class FederationService
                 continue;
             }
             $url = $referral['url'] ?? null;
-            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') === 'trusted') {
+            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
                 $urls[] = $url;
             }
         }
