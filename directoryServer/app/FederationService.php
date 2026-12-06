@@ -84,7 +84,17 @@ final class FederationService
             if (($response['status'] ?? '') !== 'success' || !is_array($response['data']['federation'] ?? null)) {
                 continue;
             }
-            $oldEntries[$peerNode]['lastProcessedTime'] = $now;
+            if (!$peerEntry) {
+                $peerEntry = [
+                    'id' => JsonStore::uuid(),
+                    'node' => $peerNode,
+                    'name' => '',
+                    'description' => '',
+                    'default_place' => '',
+                    'whenModified' => '',
+                ];
+            }
+            $oldEntries[$peerNode] = array_merge($peerEntry, ['lastProcessedTime' => $now]);
             foreach ($response['data']['federation'] as $entry) {
                 if (!is_array($entry) || !is_string($entry['node'] ?? null)) {
                     continue;
