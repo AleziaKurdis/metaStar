@@ -217,6 +217,60 @@ if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     throw new RuntimeException('Federation merge or timer persistence failed.');
 }
 
+// Reciprocity transitions use the existing public Referral API. A successful
+// response without our URL marks the referral non-reciprocal and removes its
+// local Federation List entry; a later reciprocal response restores trust.
+$reciprocityStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-reciprocity-' . bin2hex(random_bytes(5));
+$reciprocityStore = new \\OvertePHP\\JsonStore($reciprocityStorage);
+$reciprocityStore->insert('federation', [
+    'id' => 'reciprocal-peer',
+    'node' => 'https://peer.example.org',
+    'name' => 'Peer',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', 1700000000),
+]);
+$reciprocityStore->insert('federation_referrals', [
+    'id' => 'reciprocal-referral',
+    'url' => 'https://peer.example.org',
+    'trustStatus' => 'trusted',
+]);
+$reciprocityConfig = [
+    'metaverse_server_url' => 'https://local.example.org/server',
+    'debug' => ['enabled' => true],
+    'federation_propagation_interval_seconds' => 1,
+    'federation_peer_interval_seconds' => 1,
+];
+$nonReciprocalResult = FederationService::TimerLoopPropagation(
+    $reciprocityStore,
+    $reciprocityConfig,
+    1900000000,
+    static fn(): array => ['status' => 'success', 'data' => ['federation' => []]],
+    static fn(): array => ['status' => 'success', 'data' => ['referrals' => []]]
+);
+$nonReciprocal = $reciprocityStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-referral');
+if (($nonReciprocal['trustStatus'] ?? '') !== 'non-reciprocal' ||
+    $reciprocityStore->first('federation', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-peer') !== null ||
+    FederationService::publicReferralUrls($reciprocityStore->all('federation_referrals')) !== []) {
+    throw new RuntimeException('A non-reciprocal referral was not blocked and hidden from public discovery.');
+}
+$restoredResult = FederationService::TimerLoopPropagation(
+    $reciprocityStore,
+    $reciprocityConfig,
+    1900000002,
+    static fn(): array => ['status' => 'success', 'data' => ['federation' => []]],
+    static fn(): array => ['status' => 'success', 'data' => ['referrals' => ['https://local.example.org/server']]]
+);
+$restored = $reciprocityStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-referral');
+if (($restored['trustStatus'] ?? '') !== 'trusted' ||
+    FederationService::publicReferralUrls($reciprocityStore->all('federation_referrals')) !== ['https://peer.example.org']) {
+    throw new RuntimeException('A referral was not restored after reciprocity was established.');
+}
+foreach (glob($reciprocityStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+    @unlink($file);
+}
+@rmdir($reciprocityStorage);
+
 // Test-only overrides must not affect production when debug mode is disabled.
 $productionConfig = [
     'metaverse_server_url' => 'https://local.example.org/server',
