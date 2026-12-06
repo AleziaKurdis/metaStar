@@ -165,7 +165,9 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
     $requireDashboardAdmin($auth);
     $referrals = [];
     foreach ($store->all('federation_referrals') as $referral) {
-        $trustStatus = ($referral['trustStatus'] ?? 'trusted') === 'distrusted' ? 'distrusted' : 'trusted';
+        $trustStatus = in_array(($referral['trustStatus'] ?? 'trusted'), ['trusted', 'non-reciprocal', 'distrusted'], true)
+            ? (string)$referral['trustStatus']
+            : 'trusted';
         try {
             // Trust is local policy; it must not hide the remote server's identity
             // or public metadata from the administrator.
@@ -308,6 +310,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', 
     if ($referral === null) {
         Http::failure('Referral not found.', 404);
     }
+    $wasNonReciprocal = ($referral['trustStatus'] ?? 'trusted') === 'non-reciprocal';
     $updated = $store->update('federation_referrals', (string)$params['referralId'], [
         'trustStatus' => 'trusted',
         'distrustedAt' => null,
@@ -318,16 +321,19 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', 
     }
 
     $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
+    // When retrying a non-reciprocal referral, give the other server time
+    // to observe our newly published URL before checking reciprocity again.
+    $nextReferralCheck = $wasNonReciprocal ? time() : 0;
     if ($timerState === null) {
         $store->insert('federation_state', [
             'id' => 'timers',
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => $nextReferralCheck,
         ]);
     } else {
         $store->update('federation_state', 'timers', [
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => $nextReferralCheck,
         ]);
     }
 
