@@ -310,6 +310,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', 
     if ($referral === null) {
         Http::failure('Referral not found.', 404);
     }
+    $wasNonReciprocal = ($referral['trustStatus'] ?? 'trusted') === 'non-reciprocal';
     $updated = $store->update('federation_referrals', (string)$params['referralId'], [
         'trustStatus' => 'trusted',
         'distrustedAt' => null,
@@ -320,16 +321,19 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', 
     }
 
     $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
+    // When retrying a non-reciprocal referral, give the other server time
+    // to observe our newly published URL before checking reciprocity again.
+    $nextReferralCheck = $wasNonReciprocal ? time() : 0;
     if ($timerState === null) {
         $store->insert('federation_state', [
             'id' => 'timers',
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => $nextReferralCheck,
         ]);
     } else {
         $store->update('federation_state', 'timers', [
             'processingTime' => 0,
-            'referralCheckLastProcessingTime' => 0,
+            'referralCheckLastProcessingTime' => $nextReferralCheck,
         ]);
     }
 
