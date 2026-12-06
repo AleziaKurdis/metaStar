@@ -227,6 +227,11 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             ]);
         }
 
+        // Refresh this Directory Server's own advertised metadata immediately.
+        // A newly referred peer may fetch our Federation List before the next
+        // propagation cycle; ensure our name, description and default place are current.
+        FederationService::manageCurrentDirectory($store, $config);
+
         // Determine the real trust status immediately so the dashboard reflects
         // reciprocity as soon as the referral is added or retried.
         $reciprocityCheck = 'unavailable';
