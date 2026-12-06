@@ -217,7 +217,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals/check', static function
                 'trust_status' => $reciprocal ? 'trusted' : 'non-reciprocal',
                 'status' => 'checked',
             ];
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             // A failed request is inconclusive. Preserve the last known trust status.
             $results[] = [
                 'id' => $id,
@@ -257,7 +257,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/check', st
                 ? 'Reciprocity confirmed. The remote Directory Server refers back to this server.'
                 : 'The remote Directory Server does not currently refer back.',
         ]);
-    } catch (\\Throwable $error) {
+    } catch (\Throwable $error) {
         // Keep the last known status when the remote server cannot be reached.
         Http::success([
             'checked' => false,
