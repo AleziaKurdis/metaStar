@@ -209,7 +209,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
         }
         $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);
         if ($existingReferral !== null) {
-            if (($existingReferral['trustStatus'] ?? 'trusted') !== 'distrusted') {
+            if (($existingReferral['trustStatus'] ?? 'trusted') === 'trusted') {
                 Http::failure('This referral is already registered.', 409);
             }
             $record = $store->update('federation_referrals', (string)$existingReferral['id'], [
@@ -227,7 +227,23 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             ]);
         }
 
-        // New and restored referrals should be checked on the next propagation run.
+        // Determine the real trust status immediately so the dashboard reflects
+        // reciprocity as soon as the referral is added or retried.
+        $reciprocityCheck = 'unavailable';
+        try {
+            $isReciprocal = FederationService::verifyReferralReciprocity(
+                $store,
+                $url,
+                DomainService::metaverseBaseUrl($config)
+            );
+            $reciprocityCheck = $isReciprocal ? 'reciprocal' : 'non_reciprocal';
+            $record = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$record['id']) ?? $record;
+        } catch (\Throwable $error) {
+            // An unavailable reciprocity endpoint is inconclusive; preserve the
+            // existing trusted status and let the scheduled check retry later.
+        }
+
+        // Run the normal propagation timer immediately on the next heartbeat.
         $timerState = $store->first('federation_state', static fn(array $item): bool => ($item['id'] ?? '') === 'timers');
         if ($timerState === null) {
             $store->insert('federation_state', [
@@ -242,7 +258,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             ]);
         }
 
-        Http::success(['referral' => $record]);
+        Http::success(['referral' => $record, 'reciprocity_check' => $reciprocityCheck]);
     } catch (\Throwable $error) {
         Http::failure($error->getMessage(), 400);
     }

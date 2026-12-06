@@ -266,6 +266,62 @@ final class FederationService
         }
     }
 
+    /**
+     * Check a referral immediately against the remote server's published
+     * trusted referrals. Returns true/false for a successful check and throws
+     * when the remote endpoint cannot provide a reliable answer.
+     */
+    public static function verifyReferralReciprocity(
+        JsonStore $store,
+        string $url,
+        string $currentNode,
+        ?int $now = null,
+        ?callable $referralTransport = null
+    ): bool {
+        $now ??= time();
+        $normalizedUrl = self::normalizeReferralUrl($url);
+        $normalizedCurrentNode = self::normalizeReferralUrl($currentNode);
+        $referralTransport ??= static fn(string $remoteUrl): array => self::fetchReferralUrls($remoteUrl);
+        $published = $referralTransport($normalizedUrl);
+        $isReciprocal = false;
+        foreach ($published['data']['referrals'] as $publishedUrl) {
+            if (!is_string($publishedUrl)) {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($publishedUrl) === $normalizedCurrentNode) {
+                    $isReciprocal = true;
+                    break;
+                }
+            } catch (\Throwable $error) {
+                continue;
+            }
+        }
+
+        foreach ($store->all('federation_referrals') as $referral) {
+            if (empty($referral['id']) || !is_string($referral['url'] ?? null)) {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($referral['url']) !== $normalizedUrl) {
+                    continue;
+                }
+            } catch (\Throwable $error) {
+                continue;
+            }
+            $store->update('federation_referrals', (string)$referral['id'], [
+                'trustStatus' => $isReciprocal ? 'trusted' : 'non-reciprocal',
+                'whenModified' => gmdate('c', $now),
+            ]);
+            break;
+        }
+
+        if (!$isReciprocal) {
+            self::removeFederationNode($store, $normalizedUrl);
+        }
+        return $isReciprocal;
+    }
+
     private static function fetchReferralUrls(string $url): array
     {
         $url = self::normalizeReferralUrl($url);
@@ -515,7 +571,8 @@ final class FederationService
     }
 
     /**
-     * Return only distinct, non-empty referrals that are currently trusted.
+     * Return configured referrals except those explicitly distrusted. Non-reciprocal URLs
+     * remain visible so the other server can discover the relationship and restore reciprocity.
      * Local referral metadata such as IDs and creation timestamps is not exposed.
      */
     public static function publicReferralUrls(array $referrals): array
@@ -526,7 +583,7 @@ final class FederationService
                 continue;
             }
             $url = $referral['url'] ?? null;
-            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') === 'trusted') {
+            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
                 $urls[] = $url;
             }
         }
