@@ -130,7 +130,7 @@ final class FederationService
                             is_array($referralResponse['data']['referrals'])) {
                             $remoteReferralUrls = $referralResponse['data']['referrals'];
                         }
-                    } catch (\\Throwable $error) {
+                    } catch (\Throwable $error) {
                         // Do not prune on an unavailable Referral API.
                     }
                     self::mergeIncomingFederation($store, $response['data']['federation'], $now, $currentNode, $remoteReferralUrls);
@@ -169,7 +169,7 @@ final class FederationService
                     is_array($referralResponse['data']['referrals'])) {
                     $remoteReferralUrls = $referralResponse['data']['referrals'];
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 // Do not prune on an unavailable Referral API.
             }
             self::mergeIncomingFederation($store, $response['data']['federation'], $now, $currentNode, $remoteReferralUrls);
@@ -217,7 +217,7 @@ final class FederationService
             }
             try {
                 $node = self::normalizeReferralUrl($entry['node']);
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             $incomingNodes[$node] = true;
@@ -270,7 +270,7 @@ final class FederationService
             }
             try {
                 $keepNodes[self::normalizeReferralUrl($url)] = true;
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -280,7 +280,7 @@ final class FederationService
             }
             try {
                 $keepNodes[self::normalizeReferralUrl($url)] = true;
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -292,7 +292,7 @@ final class FederationService
             }
             try {
                 $normalizedLocalNode = self::normalizeReferralUrl($localNode);
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             if (self::isBlockedReferralNode($store, $normalizedLocalNode) ||
