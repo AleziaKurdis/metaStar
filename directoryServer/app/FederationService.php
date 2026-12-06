@@ -59,31 +59,7 @@ final class FederationService
         }
 
         $result = ['timer' => 'processed', 'federation_peer' => 'none', 'referrals' => 'waiting'];
-        foreach ($store->all('federation') as $directoryServer) {
-            $node = (string)($directoryServer['node'] ?? '');
-            if ($node === '' || $node === $currentNode || self::isBlockedReferralNode($store, $node)) {
-                continue;
-            }
-            $lastProcessed = (int)($directoryServer['lastProcessedTime'] ?? 0);
-            if (($now - $lastProcessed) <= $peerInterval) {
-                continue;
-            }
-            try {
-                $response = $transport($node, $currentNode);
-            } catch (\Throwable $error) {
-                continue;
-            }
-            if (($response['status'] ?? '') !== 'success' || !isset($response['data']['federation']) ||
-                !is_array($response['data']['federation'])) {
-                continue;
-            }
-            self::mergeIncomingFederation($store, $response['data']['federation'], $now);
-            if (!empty($directoryServer['id'])) {
-                $store->update('federation', (string)$directoryServer['id'], ['lastProcessedTime' => $now]);
-            }
-            $result['federation_peer'] = 'processed';
-            break;
-        }
+
 
         $state = self::getPropagationState($store);
         $referralCheckTime = (int)($state['referralCheckLastProcessingTime'] ?? 0);
@@ -154,6 +130,32 @@ final class FederationService
                 'referralCheckLastProcessingTime' => $now,
             ]);
             $result['referrals'] = 'processed';
+        }
+
+        foreach ($store->all('federation') as $directoryServer) {
+            $node = (string)($directoryServer['node'] ?? '');
+            if ($node === '' || $node === $currentNode || self::isBlockedReferralNode($store, $node)) {
+                continue;
+            }
+            $lastProcessed = (int)($directoryServer['lastProcessedTime'] ?? 0);
+            if (($now - $lastProcessed) <= $peerInterval) {
+                continue;
+            }
+            try {
+                $response = $transport($node, $currentNode);
+            } catch (\Throwable $error) {
+                continue;
+            }
+            if (($response['status'] ?? '') !== 'success' || !isset($response['data']['federation']) ||
+                !is_array($response['data']['federation'])) {
+                continue;
+            }
+            self::mergeIncomingFederation($store, $response['data']['federation'], $now);
+            if (!empty($directoryServer['id'])) {
+                $store->update('federation', (string)$directoryServer['id'], ['lastProcessedTime' => $now]);
+            }
+            $result['federation_peer'] = 'processed';
+            break;
         }
         return $result;
     }
