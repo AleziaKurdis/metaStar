@@ -912,21 +912,26 @@
             const actionsCell = document.createElement('td');
             actionsCell.className = 'actions-cell';
             const distrusted = referral.trust_status === 'distrusted';
+            const nonReciprocal = referral.trust_status === 'non-reciprocal';
+            const retryTrust = nonReciprocal;
+            const restore = distrusted || retryTrust;
             const action = document.createElement('button');
             action.type = 'button';
-            action.className = distrusted
+            action.className = restore
                 ? 'secondary-button table-action'
                 : 'secondary-button danger-button table-action';
-            action.textContent = distrusted ? 'Restore trust' : 'Distrust';
+            action.textContent = distrusted ? 'Restore trust' : (retryTrust ? 'Retry trust' : 'Distrust');
             action.addEventListener('click', async () => {
-                const message = distrusted
-                    ? 'Restore trust in this Directory Server and allow federation propagation again?'
+                const message = restore
+                    ? (retryTrust
+                        ? 'Retry this referral as trusted and check reciprocity again?'
+                        : 'Restore trust in this Directory Server and allow federation propagation again?')
                     : 'Distrust this Directory Server? Its referral record will be retained, but propagation will be refused.';
                 if (!window.confirm(message)) return;
                 action.disabled = true;
                 try {
                     const path = API + '/admin/federation/referrals/' + idPath(referral.id);
-                    await request(distrusted ? path + '/restore' : path, { method: distrusted ? 'POST' : 'DELETE' });
+                    await request(restore ? path + '/restore' : path, { method: restore ? 'POST' : 'DELETE' });
                     await Promise.all([loadFederationReferrals(), loadFederationList()]);
                 } catch (error) {
                     showMessage(error.message);
