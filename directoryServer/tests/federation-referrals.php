@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
-use OvertePHP\\FederationService;
-use OvertePHP\\JsonStore;
+use OvertePHP\FederationService;
+use OvertePHP\JsonStore;
 
 function federationTestStore(string $label): JsonStore
 {
