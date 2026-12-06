@@ -266,6 +266,60 @@ final class FederationService
         }
     }
 
+    /**
+     * Check a referral immediately against the remote server's published
+     * trusted referrals. Returns true/false for a successful check and throws
+     * when the remote endpoint cannot provide a reliable answer.
+     */
+    public static function verifyReferralReciprocity(
+        JsonStore $store,
+        string $url,
+        string $currentNode,
+        ?int $now = null
+    ): bool {
+        $now ??= time();
+        $normalizedUrl = self::normalizeReferralUrl($url);
+        $normalizedCurrentNode = self::normalizeReferralUrl($currentNode);
+        $published = self::fetchReferralUrls($normalizedUrl);
+        $isReciprocal = false;
+        foreach ($published['data']['referrals'] as $publishedUrl) {
+            if (!is_string($publishedUrl)) {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($publishedUrl) === $normalizedCurrentNode) {
+                    $isReciprocal = true;
+                    break;
+                }
+            } catch (\\Throwable $error) {
+                continue;
+            }
+        }
+
+        foreach ($store->all('federation_referrals') as $referral) {
+            if (empty($referral['id']) || !is_string($referral['url'] ?? null)) {
+                continue;
+            }
+            try {
+                if (self::normalizeReferralUrl($referral['url']) !== $normalizedUrl) {
+                    continue;
+                }
+            } catch (\\Throwable $error) {
+                continue;
+            }
+            $store->update('federation_referrals', (string)$referral['id'], [
+                'trustStatus' => $isReciprocal ? 'trusted' : 'non-reciprocal',
+                'whenModified' => gmdate('c', $now),
+            ]);
+            break;
+        }
+
+        if (!$isReciprocal) {
+            self::removeFederationNode($store, $normalizedUrl);
+        }
+        return $isReciprocal;
+    }
+
     private static function fetchReferralUrls(string $url): array
     {
         $url = self::normalizeReferralUrl($url);
