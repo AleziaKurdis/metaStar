@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace OvertePHP;
 
+use RuntimeException;
+
 final class FederationNotificationService
 {
     private const REQUEST_TYPE = 'federationReferralNotification';
