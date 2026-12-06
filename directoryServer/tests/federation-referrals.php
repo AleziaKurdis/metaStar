@@ -163,7 +163,31 @@ $syncStore->insert('federation_referrals', [
     'id' => 'referral',
     'url' => 'https://referral.example.org',
 ]);
+$syncStore->insert('federation', [
+    'id' => 'stale',
+    'node' => 'https://stale.example.org',
+    'name' => 'Stale',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', $syncNow - 2000),
+]);
+$syncStore->insert('federation', [
+    'id' => 'remote-referral-kept',
+    'node' => 'https://remote-kept.example.org',
+    'name' => 'Remote referral',
+    'description' => '',
+    'default_place' => '',
+    'whenModified' => gmdate('c', $syncNow - 2000),
+]);
+
 $incoming = [
+    [
+        'node' => 'https://peer.example.org',
+        'name' => 'Peer',
+        'description' => '',
+        'default_place' => '',
+        'whenModified' => gmdate('c', $syncNow - 1000),
+    ],
     [
         'node' => 'https://existing.example.org',
         'name' => 'New name',
@@ -196,7 +220,7 @@ $syncConfig = [
 ];
 $fakeReferralTransport = static fn(string $url): array => [
     'status' => 'success',
-    'data' => ['referrals' => ['https://local.example.org/server']],
+    'data' => ['referrals' => ['https://local.example.org/server', 'https://remote-kept.example.org']],
 ];
 $syncResult = FederationService::TimerLoopPropagation(
     $syncStore,
@@ -214,9 +238,12 @@ $existing = $syncStore->first('federation', static fn(array $entry): bool => ($e
 $newEntry = $syncStore->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === 'https://new.example.org');
 $referralNode = $syncStore->first('federation', static fn(array $entry): bool => ($entry['node'] ?? '') === 'https://referral.example.org');
 $timerState = $syncStore->first('federation_state', static fn(array $entry): bool => ($entry['id'] ?? '') === 'timers');
+$staleNode = $syncStore->first('federation', static fn(array $entry): bool => ($entry['id'] ?? '') === 'stale');
+$remoteKeptNode = $syncStore->first('federation', static fn(array $entry): bool => ($entry['id'] ?? '') === 'remote-referral-kept');
 if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
     ($existing['name'] ?? '') !== 'New name' || ($existing['lastProcessedTime'] ?? 0) !== 77 ||
     ($newEntry['lastProcessedTime'] ?? 0) !== $syncNow || $referralNode !== null ||
+    $staleNode !== null || $remoteKeptNode === null ||
     ($timerState['processingTime'] ?? 0) !== $syncNow ||
     ($timerState['referralCheckLastProcessingTime'] ?? 0) !== $syncNow) {
     throw new RuntimeException('Federation merge or timer persistence failed.');
