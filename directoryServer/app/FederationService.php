@@ -31,7 +31,8 @@ final class FederationService
         JsonStore $store,
         array $config,
         ?int $now = null,
-        ?callable $transport = null
+        ?callable $transport = null,
+        ?callable $referralTransport = null
     ): array {
         $now ??= time();
         $currentNode = rtrim(DomainService::metaverseBaseUrl($config), '/');
@@ -39,6 +40,7 @@ final class FederationService
             throw new RuntimeException('The current Directory Server URL is not configured.');
         }
         $transport ??= static fn(string $url, string $node): array => self::fetchPropagation($url, $node);
+        $referralTransport ??= static fn(string $url): array => self::fetchReferralUrls($url);
         $allowTestIntervals = !empty($config['debug']['enabled']);
         $globalInterval = $allowTestIntervals
             ? max(1, (int)($config['federation_propagation_interval_seconds'] ?? 600))
@@ -59,7 +61,7 @@ final class FederationService
         $result = ['timer' => 'processed', 'federation_peer' => 'none', 'referrals' => 'waiting'];
         foreach ($store->all('federation') as $directoryServer) {
             $node = (string)($directoryServer['node'] ?? '');
-            if ($node === '' || $node === $currentNode) {
+            if ($node === '' || $node === $currentNode || self::isBlockedReferralNode($store, $node)) {
                 continue;
             }
             $lastProcessed = (int)($directoryServer['lastProcessedTime'] ?? 0);
@@ -86,14 +88,60 @@ final class FederationService
         $state = self::getPropagationState($store);
         $referralCheckTime = (int)($state['referralCheckLastProcessingTime'] ?? 0);
         if (($now - $referralCheckTime) > $peerInterval) {
+            // A successful Referral API response is the only evidence used to
+            // change reciprocity. Network/API failures leave the current status intact.
             foreach ($store->all('federation_referrals') as $referral) {
                 $url = (string)($referral['url'] ?? '');
-                if ($url === '' || ($referral['trustStatus'] ?? 'trusted') === 'distrusted') {
+                $trustStatus = (string)($referral['trustStatus'] ?? 'trusted');
+                if ($url === '' || $trustStatus === 'distrusted') {
+                    continue;
+                }
+                try {
+                    $published = $referralTransport($url);
+                } catch (\\Throwable $error) {
+                    continue;
+                }
+                if (($published['status'] ?? '') !== 'success' ||
+                    !isset($published['data']['referrals']) || !is_array($published['data']['referrals'])) {
+                    continue;
+                }
+                $isReciprocal = false;
+                foreach ($published['data']['referrals'] as $publishedUrl) {
+                    if (!is_string($publishedUrl)) {
+                        continue;
+                    }
+                    try {
+                        if (self::normalizeReferralUrl($publishedUrl) === $currentNode) {
+                            $isReciprocal = true;
+                            break;
+                        }
+                    } catch (\\Throwable $error) {
+                        continue;
+                    }
+                }
+                if ($isReciprocal && $trustStatus === 'non-reciprocal') {
+                    $store->update('federation_referrals', (string)$referral['id'], [
+                        'trustStatus' => 'trusted',
+                        'whenModified' => gmdate('c', $now),
+                    ]);
+                } elseif (!$isReciprocal && $trustStatus === 'trusted') {
+                    $store->update('federation_referrals', (string)$referral['id'], [
+                        'trustStatus' => 'non-reciprocal',
+                        'whenModified' => gmdate('c', $now),
+                    ]);
+                    self::removeFederationNode($store, $url);
+                }
+            }
+
+            // Only reciprocal referrals are allowed to exchange federation data.
+            foreach ($store->all('federation_referrals') as $referral) {
+                $url = (string)($referral['url'] ?? '');
+                if ($url === '' || ($referral['trustStatus'] ?? 'trusted') !== 'trusted') {
                     continue;
                 }
                 try {
                     $response = $transport($url, $currentNode);
-                } catch (\Throwable $error) {
+                } catch (\\Throwable $error) {
                     continue;
                 }
                 if (($response['status'] ?? '') === 'success' && isset($response['data']['federation']) &&
@@ -144,7 +192,7 @@ final class FederationService
             }
             // A locally distrusted referral must not be reintroduced by a peer's
             // additive Federation List response.
-            if (self::isDistrustedReferralNode($store, $node)) {
+            if (self::isBlockedReferralNode($store, $node)) {
                 continue;
             }
             $existing = $store->first('federation', static fn(array $record): bool => ($record['node'] ?? '') === $node);
@@ -175,7 +223,7 @@ final class FederationService
         }
     }
 
-    private static function isDistrustedReferralNode(JsonStore $store, string $node): bool
+    private static function isBlockedReferralNode(JsonStore $store, string $node): bool
     {
         try {
             $normalizedNode = self::normalizeReferralUrl($node);
@@ -184,7 +232,7 @@ final class FederationService
         }
 
         foreach ($store->all('federation_referrals') as $referral) {
-            if (($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
+            if (!in_array(($referral['trustStatus'] ?? 'trusted'), ['distrusted', 'non-reciprocal'], true)) {
                 continue;
             }
             $url = $referral['url'] ?? null;
@@ -214,6 +262,51 @@ final class FederationService
                 $store->delete('federation', (string)$entry['id']);
             }
         }
+    }
+
+    private static function fetchReferralUrls(string $url): array
+    {
+        $url = self::normalizeReferralUrl($url);
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The cURL extension is required to check referral reciprocity.');
+        }
+        $host = (string)parse_url($url, PHP_URL_HOST);
+        $addresses = gethostbynamel($host);
+        $publicAddresses = [];
+        foreach (is_array($addresses) ? $addresses : [] as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                $publicAddresses[] = $address;
+            }
+        }
+        if (!$publicAddresses) {
+            throw new RuntimeException('The referral hostname did not resolve to a public IPv4 address.');
+        }
+        $curl = curl_init($url . '/api/v1/federation/referral');
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            CURLOPT_RESOLVE => array_map(static fn(string $ip): string => $host . ':443:' . $ip, $publicAddresses),
+        ]);
+        $body = curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if (!is_string($body) || $status !== 200) {
+            throw new RuntimeException('Referral reciprocity request failed' . ($error !== '' ? ': ' . $error : '.'));
+        }
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded) || ($decoded['status'] ?? '') !== 'success' ||
+            !isset($decoded['data']['referrals']) || !is_array($decoded['data']['referrals'])) {
+            throw new RuntimeException('The referral server returned an invalid referral API response.');
+        }
+        return $decoded;
     }
 
     private static function fetchPropagation(string $url, string $currentNode): array
@@ -338,7 +431,7 @@ final class FederationService
         }
 
         // Explicit distrust takes precedence over any stale Federation List entry.
-        if (self::isDistrustedReferralNode($store, $normalizedNode)) {
+        if (self::isBlockedReferralNode($store, $normalizedNode)) {
             return false;
         }
 
@@ -420,7 +513,7 @@ final class FederationService
     }
 
     /**
-     * Return only the distinct, non-empty referral URLs for public discovery.
+     * Return only distinct, non-empty referrals that are currently trusted.
      * Local referral metadata such as IDs and creation timestamps is not exposed.
      */
     public static function publicReferralUrls(array $referrals): array
@@ -431,7 +524,7 @@ final class FederationService
                 continue;
             }
             $url = $referral['url'] ?? null;
-            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') !== 'distrusted') {
+            if (is_string($url) && trim($url) !== '' && ($referral['trustStatus'] ?? 'trusted') === 'trusted') {
                 $urls[] = $url;
             }
         }
