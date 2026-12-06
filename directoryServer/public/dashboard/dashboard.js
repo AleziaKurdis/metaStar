@@ -867,7 +867,7 @@
         table.className = 'management-table federation-table';
         const thead = document.createElement('thead');
         const headerRow = document.createElement('tr');
-        ['Directory Server URL', 'Name', 'Description', 'Default Place', 'Last modified', 'Actions'].forEach(label => {
+        ['Directory Server URL', 'Name', 'Description', 'Default Place', 'Trust status', 'Last modified', 'Actions'].forEach(label => {
             const th = document.createElement('th');
             th.textContent = label;
             headerRow.appendChild(th);
@@ -899,15 +899,18 @@
             const placeCell = document.createElement('td');
             placeCell.textContent = referral.default_place || '—';
 
+            const statusCell = document.createElement('td');
+            const trustStatus = ['trusted', 'non-reciprocal', 'distrusted'].includes(referral.trust_status)
+                ? referral.trust_status
+                : 'trusted';
+            statusCell.textContent = trustStatus === 'trusted'
+                ? 'Trusted'
+                : (trustStatus === 'non-reciprocal' ? 'Non-reciprocal' : 'Distrusted');
+            statusCell.className = 'federation-trust-status status-' + trustStatus;
+
             const modifiedCell = document.createElement('td');
             const modified = referral.distrusted_at || referral.when_modified || referral.when_created || '';
             modifiedCell.textContent = dateTimeText(modified);
-            if (referral.trust_status === 'distrusted' || referral.trust_status === 'non-reciprocal') {
-                const status = document.createElement('div');
-                status.className = 'pill warn';
-                status.textContent = referral.trust_status === 'distrusted' ? 'Distrusted' : 'Non-reciprocal';
-                modifiedCell.appendChild(status);
-            }
 
             const actionsCell = document.createElement('td');
             actionsCell.className = 'actions-cell';
@@ -939,7 +942,7 @@
                 }
             });
             actionsCell.appendChild(action);
-            row.append(urlCell, nameCell, descriptionCell, placeCell, modifiedCell, actionsCell);
+            row.append(urlCell, nameCell, descriptionCell, placeCell, statusCell, modifiedCell, actionsCell);
             tbody.appendChild(row);
         });
 
@@ -1022,7 +1025,7 @@
         notice.hidden = false;
         notice.textContent = 'Checking and adding Directory Server…';
         try {
-            await request(API + '/admin/federation/referrals', {
+            const result = await request(API + '/admin/federation/referrals', {
                 method: 'POST',
                 body: JSON.stringify({ url })
             });
@@ -1030,7 +1033,13 @@
             await loadFederationReferrals();
             if (byId('federationReferralList').children.length) {
                 notice.hidden = false;
-                notice.textContent = 'Directory Server referral added.';
+                if (result.reciprocity_check === 'reciprocal') {
+                    notice.textContent = 'Referral added. Reciprocity confirmed: this Directory Server is listed by the remote server.';
+                } else if (result.reciprocity_check === 'non_reciprocal') {
+                    notice.textContent = 'Referral added, but the remote server does not currently refer back. Status: Non-reciprocal.';
+                } else {
+                    notice.textContent = 'Referral added. Reciprocity could not be checked right now; its status will be checked again automatically.';
+                }
             }
         } catch (error) {
             notice.hidden = false;
