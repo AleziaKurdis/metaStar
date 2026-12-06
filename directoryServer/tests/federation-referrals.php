@@ -125,5 +125,94 @@ if (!in_array($b, $nodes, true)) {
     throw new RuntimeException('A returning server with a reciprocal link did not rejoin the graph.');
 }
 
+// The admin-visible trust status follows the latest successful remote
+// Referral API snapshot: reciprocal -> non-reciprocal -> reciprocal.
+$statusStore = federationTestStore('federation-trust-status');
+$statusStore->insert('federation_referrals', [
+    'id' => 'status-b',
+    'url' => $b,
+    'trustStatus' => 'non-reciprocal',
+]);
+$statusLinks = [$b => [$self]];
+$statusConfig = [
+    'metaverse_server_url' => $self,
+    'debug' => ['enabled' => true],
+    'federation_propagation_interval_seconds' => 1,
+    'federation_peer_interval_seconds' => 1,
+];
+$statusReferralTransport = static function (string $url) use (&$statusLinks): array {
+    if (!array_key_exists($url, $statusLinks)) {
+        throw new RuntimeException('Unexpected referral URL in trust-status test.');
+    }
+    return ['status' => 'success', 'data' => ['referrals' => $statusLinks[$url]]];
+};
+$statusPropagationTransport = static fn(string $url, string $node): array => [
+    'status' => 'success',
+    'data' => ['federation' => []],
+];
+$statusNow = $now + 100;
+FederationService::TimerLoopPropagation(
+    $statusStore,
+    $statusConfig,
+    $statusNow,
+    $statusPropagationTransport,
+    $statusReferralTransport
+);
+$statusReferral = $statusStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'status-b');
+if (($statusReferral['trustStatus'] ?? '') !== 'trusted') {
+    throw new RuntimeException('A confirmed reciprocal referral was not marked trusted.');
+}
+
+// The remote server removes this server from its published referrals.
+$statusLinks[$b] = [];
+FederationService::TimerLoopPropagation(
+    $statusStore,
+    $statusConfig,
+    $statusNow + 2,
+    $statusPropagationTransport,
+    $statusReferralTransport
+);
+$statusReferral = $statusStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'status-b');
+if (($statusReferral['trustStatus'] ?? '') !== 'non-reciprocal') {
+    throw new RuntimeException('A successfully observed broken reciprocal link retained a trusted status.');
+}
+
+// The remote server adds this server again; the next successful refresh restores trust.
+$statusLinks[$b] = [$self];
+FederationService::TimerLoopPropagation(
+    $statusStore,
+    $statusConfig,
+    $statusNow + 4,
+    $statusPropagationTransport,
+    $statusReferralTransport
+);
+$statusReferral = $statusStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'status-b');
+if (($statusReferral['trustStatus'] ?? '') !== 'trusted') {
+    throw new RuntimeException('A restored reciprocal referral did not return to trusted status.');
+}
+
+// An unavailable check is inconclusive and must not overwrite the last known status.
+try {
+    FederationService::verifyReferralReciprocity(
+        $statusStore,
+        $b,
+        $self,
+        $statusNow + 6,
+        static function (string $url): array {
+            throw new RuntimeException('Simulated remote outage.');
+        }
+    );
+    throw new RuntimeException('An unavailable reciprocity check did not throw.');
+} catch (RuntimeException $error) {
+    if ($error->getMessage() !== 'Simulated remote outage.') {
+        throw $error;
+    }
+}
+$statusReferral = $statusStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'status-b');
+if (($statusReferral['trustStatus'] ?? '') !== 'trusted') {
+    throw new RuntimeException('An unavailable reciprocity check changed the last known trust status.');
+}
+
+federationCleanup($statusStore);
 federationCleanup($store);
-echo "Federation reciprocal graph tests passed.\\n";
+echo "Federation reciprocal graph and trust-status tests passed.\\n";
