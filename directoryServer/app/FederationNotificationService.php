@@ -123,7 +123,6 @@ final class FederationNotificationService
         }
 
         $record = [
-            'id' => JsonStore::uuid(),
             'requestType' => self::REQUEST_TYPE,
             'requestingNode' => $node,
             'sourceIpHash' => $ipHash,
@@ -133,6 +132,7 @@ final class FederationNotificationService
         if ($existing) {
             $store->update('requests', (string)$existing['id'], $record);
         } else {
+            $record['id'] = JsonStore::uuid();
             $store->insert('requests', $record);
         }
 
