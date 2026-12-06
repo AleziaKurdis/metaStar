@@ -257,7 +257,7 @@ $nonReciprocal = $reciprocityStore->first('federation_referrals', static fn(arra
 if (($nonReciprocal['trustStatus'] ?? '') !== 'non-reciprocal' ||
     $reciprocityStore->first('federation', static fn(array $item): bool => ($item['id'] ?? '') === 'reciprocal-peer') !== null ||
     FederationService::publicReferralUrls($reciprocityStore->all('federation_referrals')) !== ['https://peer.example.org']) {
-    throw new RuntimeException('A non-reciprocal referral was not blocked and hidden from public discovery.');
+    throw new RuntimeException('A non-reciprocal referral was not blocked locally or remained undiscoverable for reciprocity recovery.');
 }
 $restoredResult = FederationService::TimerLoopPropagation(
     $reciprocityStore,
