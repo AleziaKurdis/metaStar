@@ -947,6 +947,26 @@
                 }
             });
             actionsCell.appendChild(action);
+            if (nonReciprocal) {
+                const notifyButton = document.createElement('button');
+                notifyButton.type = 'button';
+                notifyButton.className = 'secondary-button table-action';
+                notifyButton.textContent = 'Notify Admins';
+                notifyButton.title = 'Ask the remote Directory Server administrators to add a reciprocal referral';
+                notifyButton.addEventListener('click', async () => {
+                    if (!window.confirm('Send a federation link request notification to every administrator of this Directory Server?')) return;
+                    notifyButton.disabled = true;
+                    try {
+                        const result = await request(API + '/admin/federation/referrals/' + idPath(referral.id) + '/notify', { method: 'POST' });
+                        showMessage(result.notification?.message || 'Notification request completed.');
+                    } catch (error) {
+                        showMessage(error.message);
+                    } finally {
+                        notifyButton.disabled = false;
+                    }
+                });
+                actionsCell.appendChild(notifyButton);
+            }
             row.append(urlCell, nameCell, descriptionCell, placeCell, statusCell, modifiedCell, actionsCell);
             tbody.appendChild(row);
         });
@@ -1038,13 +1058,18 @@
             await loadFederationReferrals();
             if (byId('federationReferralList').children.length) {
                 notice.hidden = false;
+                let statusMessage = '';
                 if (result.reciprocity_check === 'reciprocal') {
-                    notice.textContent = 'Referral added. Reciprocity confirmed: this Directory Server is listed by the remote server.';
+                    statusMessage = 'Referral added. Reciprocity confirmed: this Directory Server is listed by the remote server.';
                 } else if (result.reciprocity_check === 'non_reciprocal') {
-                    notice.textContent = 'Referral added, but the remote server does not currently refer back. Status: Non-reciprocal.';
+                    statusMessage = 'Referral added, but the remote server does not currently refer back. Status: Non-reciprocal.';
                 } else {
-                    notice.textContent = 'Referral added. Reciprocity could not be checked right now; its status will be checked again automatically.';
+                    statusMessage = 'Referral added. Reciprocity could not be checked right now; its status will be checked again automatically.';
                 }
+                const notificationMessage = result.notification?.sent
+                    ? result.notification.message
+                    : 'Notification was not sent: ' + (result.notification?.message || 'no response from the remote Directory Server.');
+                notice.textContent = statusMessage + ' ' + notificationMessage;
             }
         } catch (error) {
             notice.hidden = false;
