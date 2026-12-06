@@ -221,7 +221,7 @@ if (($peer['lastProcessedTime'] ?? 0) !== $syncNow ||
 // response without our URL marks the referral non-reciprocal and removes its
 // local Federation List entry; a later reciprocal response restores trust.
 $reciprocityStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-reciprocity-' . bin2hex(random_bytes(5));
-$reciprocityStore = new \\OvertePHP\\JsonStore($reciprocityStorage);
+$reciprocityStore = new \OvertePHP\JsonStore($reciprocityStorage);
 $reciprocityStore->insert('federation', [
     'id' => 'reciprocal-peer',
     'node' => 'https://peer.example.org',
