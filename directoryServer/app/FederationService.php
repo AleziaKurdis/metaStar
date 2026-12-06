@@ -58,7 +58,7 @@ final class FederationService
             if (is_string($entry['node'] ?? null)) {
                 try {
                     $oldEntries[self::normalizeReferralUrl($entry['node'])] = $entry;
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
             }
@@ -73,7 +73,7 @@ final class FederationService
             }
             try {
                 $response = $transport($peerNode, $currentNode);
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             if (($response['status'] ?? '') !== 'success' || !is_array($response['data']['federation'] ?? null)) {
@@ -85,7 +85,7 @@ final class FederationService
                 }
                 try {
                     $node = self::normalizeReferralUrl($entry['node']);
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
                 if (!isset($reachable[$node])) {
@@ -159,7 +159,7 @@ final class FederationService
             }
             try {
                 $localLinks[] = self::normalizeReferralUrl((string)($referral['url'] ?? ''));
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -169,7 +169,7 @@ final class FederationService
             if (is_string($snapshot['node'] ?? null)) {
                 try {
                     $snapshots[self::normalizeReferralUrl($snapshot['node'])] = $snapshot;
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     continue;
                 }
             }
@@ -178,14 +178,14 @@ final class FederationService
         $known = array_fill_keys($localLinks, true);
         foreach ($store->all('federation') as $entry) {
             if (!is_string($entry['node'] ?? null)) continue;
-            try { $known[self::normalizeReferralUrl($entry['node'])] = true; } catch (\\Throwable $error) {}
+            try { $known[self::normalizeReferralUrl($entry['node'])] = true; } catch (\Throwable $error) {}
         }
         foreach ($snapshots as $node => $snapshot) {
             $known[$node] = true;
             if (is_array($snapshot['links'] ?? null)) {
                 foreach ($snapshot['links'] as $link) {
                     if (is_string($link)) {
-                        try { $known[self::normalizeReferralUrl($link)] = true; } catch (\\Throwable $error) {}
+                        try { $known[self::normalizeReferralUrl($link)] = true; } catch (\Throwable $error) {}
                     }
                 }
             }
@@ -211,7 +211,7 @@ final class FederationService
                         try {
                             $normalized = self::normalizeReferralUrl($link);
                             if ($normalized !== $node) $links[$normalized] = true;
-                        } catch (\\Throwable $error) {
+                        } catch (\Throwable $error) {
                             continue;
                         }
                     }
@@ -234,7 +234,7 @@ final class FederationService
                 } else {
                     throw new RuntimeException('Invalid referral snapshot.');
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 if ($snapshot !== null) {
                     $lastSuccess = (int)($snapshot['lastSuccessfulFetch'] ?? 0);
                     $snapshot['lastAttemptTime'] = $now;
