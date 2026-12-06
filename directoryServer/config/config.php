@@ -13,6 +13,9 @@ $defaults = [
     'metaverse_nick_name' => 'My Metaverse',
     'metaverse_description' => '',
     'default_place' => '',
+    // Reciprocal federation link snapshots expire after 30 days without a successful refresh.
+    // Short test values are honored only when debug.enabled is true.
+    'federation_link_expiration_seconds' => 2592000,
     'metaverse_server_url' => '',
     'default_ice_server_url' => '',
     // UDP port used by the Overte ICE protocol (independent of HTTPS control port 443).
