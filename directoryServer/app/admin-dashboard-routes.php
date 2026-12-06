@@ -238,7 +238,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             );
             $reciprocityCheck = $isReciprocal ? 'reciprocal' : 'non_reciprocal';
             $record = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$record['id']) ?? $record;
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             // An unavailable reciprocity endpoint is inconclusive; preserve the
             // existing trusted status and let the scheduled check retry later.
         }
