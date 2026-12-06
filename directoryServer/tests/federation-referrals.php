@@ -194,11 +194,16 @@ $syncConfig = [
     'federation_propagation_interval_seconds' => 10,
     'federation_peer_interval_seconds' => 20,
 ];
+$fakeReferralTransport = static fn(string $url): array => [
+    'status' => 'success',
+    'data' => ['referrals' => ['https://local.example.org/server']],
+];
 $syncResult = FederationService::TimerLoopPropagation(
     $syncStore,
     $syncConfig,
     $syncNow,
-    $fakeTransport
+    $fakeTransport,
+    $fakeReferralTransport
 );
 if (($syncResult['federation_peer'] ?? '') !== 'processed' || ($syncResult['referrals'] ?? '') !== 'processed' ||
     count($transportCalls) !== 2) {
@@ -309,7 +314,8 @@ $dueAgain = FederationService::TimerLoopPropagation(
     $syncStore,
     $syncConfig,
     $syncNow + 22,
-    $fakeTransport
+    $fakeTransport,
+    $fakeReferralTransport
 );
 if (($dueAgain['federation_peer'] ?? '') !== 'processed' ||
     ($dueAgain['referrals'] ?? '') !== 'processed') {
