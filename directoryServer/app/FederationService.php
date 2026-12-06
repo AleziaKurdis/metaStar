@@ -122,7 +122,18 @@ final class FederationService
                 }
                 if (($response['status'] ?? '') === 'success' && isset($response['data']['federation']) &&
                     is_array($response['data']['federation'])) {
-                    self::mergeIncomingFederation($store, $response['data']['federation'], $now);
+                    $remoteReferralUrls = null;
+                    try {
+                        $referralResponse = $referralTransport($url);
+                        if (($referralResponse['status'] ?? '') === 'success' &&
+                            isset($referralResponse['data']['referrals']) &&
+                            is_array($referralResponse['data']['referrals'])) {
+                            $remoteReferralUrls = $referralResponse['data']['referrals'];
+                        }
+                    } catch (\Throwable $error) {
+                        // Do not prune on an unavailable Referral API.
+                    }
+                    self::mergeIncomingFederation($store, $response['data']['federation'], $now, $currentNode, $remoteReferralUrls);
                 }
             }
             $store->update('federation_state', 'timers', [
@@ -150,7 +161,18 @@ final class FederationService
                 !is_array($response['data']['federation'])) {
                 continue;
             }
-            self::mergeIncomingFederation($store, $response['data']['federation'], $now);
+            $remoteReferralUrls = null;
+            try {
+                $referralResponse = $referralTransport($node);
+                if (($referralResponse['status'] ?? '') === 'success' &&
+                    isset($referralResponse['data']['referrals']) &&
+                    is_array($referralResponse['data']['referrals'])) {
+                    $remoteReferralUrls = $referralResponse['data']['referrals'];
+                }
+            } catch (\Throwable $error) {
+                // Do not prune on an unavailable Referral API.
+            }
+            self::mergeIncomingFederation($store, $response['data']['federation'], $now, $currentNode, $remoteReferralUrls);
             if (!empty($directoryServer['id'])) {
                 $store->update('federation', (string)$directoryServer['id'], ['lastProcessedTime' => $now]);
             }
@@ -181,8 +203,14 @@ final class FederationService
         }
     }
 
-    private static function mergeIncomingFederation(JsonStore $store, array $incoming, int $now): void
-    {
+    private static function mergeIncomingFederation(
+        JsonStore $store,
+        array $incoming,
+        int $now,
+        string $currentNode,
+        ?array $remoteReferralUrls
+    ): void {
+        $incomingNodes = [];
         foreach ($incoming as $entry) {
             if (!is_array($entry) || !isset($entry['node']) || !is_string($entry['node'])) {
                 continue;
@@ -192,8 +220,9 @@ final class FederationService
             } catch (\Throwable $error) {
                 continue;
             }
-            // A locally distrusted referral must not be reintroduced by a peer's
-            // additive Federation List response.
+            $incomingNodes[$node] = true;
+            // A locally distrusted or non-reciprocal referral must not be
+            // reintroduced by a peer's Federation List response.
             if (self::isBlockedReferralNode($store, $node)) {
                 continue;
             }
@@ -221,6 +250,54 @@ final class FederationService
                 $store->update('federation', (string)$existing['id'], array_merge($publicFields, [
                     'whenModified' => gmdate('c', $incomingModified),
                 ]));
+            }
+        }
+
+        // Pruning is safe only after the peer's Referral API was successfully
+        // read. A temporary API/network failure must never empty the local list.
+        if ($remoteReferralUrls === null) {
+            return;
+        }
+
+        $keepNodes = [$currentNode => true];
+        foreach ($store->all('federation_referrals') as $referral) {
+            if (($referral['trustStatus'] ?? 'trusted') !== 'trusted') {
+                continue;
+            }
+            $url = $referral['url'] ?? null;
+            if (!is_string($url) || $url === '') {
+                continue;
+            }
+            try {
+                $keepNodes[self::normalizeReferralUrl($url)] = true;
+            } catch (\Throwable $error) {
+                continue;
+            }
+        }
+        foreach ($remoteReferralUrls as $url) {
+            if (!is_string($url) || $url === '') {
+                continue;
+            }
+            try {
+                $keepNodes[self::normalizeReferralUrl($url)] = true;
+            } catch (\Throwable $error) {
+                continue;
+            }
+        }
+
+        foreach ($store->all('federation') as $localEntry) {
+            $localNode = $localEntry['node'] ?? null;
+            if (!is_string($localNode) || empty($localEntry['id'])) {
+                continue;
+            }
+            try {
+                $normalizedLocalNode = self::normalizeReferralUrl($localNode);
+            } catch (\Throwable $error) {
+                continue;
+            }
+            if (self::isBlockedReferralNode($store, $normalizedLocalNode) ||
+                (!isset($incomingNodes[$normalizedLocalNode]) && !isset($keepNodes[$normalizedLocalNode]))) {
+                $store->delete('federation', (string)$localEntry['id']);
             }
         }
     }
