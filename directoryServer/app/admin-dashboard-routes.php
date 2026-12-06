@@ -165,7 +165,9 @@ $router->add('GET', '/api/v1/admin/federation/referrals', static function (array
     $requireDashboardAdmin($auth);
     $referrals = [];
     foreach ($store->all('federation_referrals') as $referral) {
-        $trustStatus = ($referral['trustStatus'] ?? 'trusted') === 'distrusted' ? 'distrusted' : 'trusted';
+        $trustStatus = in_array(($referral['trustStatus'] ?? 'trusted'), ['trusted', 'non-reciprocal', 'distrusted'], true)
+            ? (string)$referral['trustStatus']
+            : 'trusted';
         try {
             // Trust is local policy; it must not hide the remote server's identity
             // or public metadata from the administrator.
