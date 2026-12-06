@@ -254,7 +254,7 @@ final class FederationService
                             if (self::normalizeReferralUrl($localReferral['url']) !== $node) {
                                 continue;
                             }
-                        } catch (\\Throwable $error) {
+                        } catch (\Throwable $error) {
                             continue;
                         }
                         $reciprocal = isset($links[$currentNode]);
