@@ -213,7 +213,9 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
                 Http::failure('This referral is already registered.', 409);
             }
             $record = $store->update('federation_referrals', (string)$existingReferral['id'], [
-                'trustStatus' => 'trusted',
+                // Re-authorize locally, but do not claim reciprocity until
+                // the remote Referral API confirms the reciprocal link.
+                'trustStatus' => 'non-reciprocal',
                 'distrustedAt' => null,
                 'whenModified' => gmdate('c'),
             ]) ?? $existingReferral;
@@ -223,7 +225,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
                 'id' => JsonStore::uuid(),
                 'url' => $url,
                 'whenCreated' => gmdate('c'),
-                'trustStatus' => 'trusted',
+                'trustStatus' => 'non-reciprocal',
             ]);
         }
 
@@ -244,8 +246,8 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             $reciprocityCheck = $isReciprocal ? 'reciprocal' : 'non_reciprocal';
             $record = $store->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === (string)$record['id']) ?? $record;
         } catch (\Throwable $error) {
-            // An unavailable reciprocity endpoint is inconclusive; preserve the
-            // existing trusted status and let the scheduled check retry later.
+            // An unavailable endpoint is inconclusive. Keep the referral locally
+            // enabled but visibly unconfirmed until a successful check occurs.
         }
 
         // Run the normal propagation timer immediately on the next heartbeat.
@@ -332,7 +334,8 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/restore', 
         Http::failure('Referral not found.', 404);
     }
     $updated = $store->update('federation_referrals', (string)$params['referralId'], [
-        'trustStatus' => 'trusted',
+        // Restoring local authorization does not prove reciprocal trust.
+        'trustStatus' => 'non-reciprocal',
         'distrustedAt' => null,
         'whenModified' => gmdate('c'),
     ]);
