@@ -164,7 +164,7 @@ $router->add('POST', '/api/v1/federation/referral-request', static function (arr
             (string)($_SERVER['REMOTE_ADDR'] ?? '')
         );
         Http::success($result);
-    } catch (\\Throwable $error) {
+    } catch (\Throwable $error) {
         Http::failure($error->getMessage(), 400);
     }
 });
@@ -347,7 +347,16 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
             ]);
         }
 
-        $notification = ['sent' => false, 'message' => 'Notification not sent because this referral already existed.'];\n        if ($isNewReferral) {\n            try {\n                $notification = FederationNotificationService::notifyRemote($url, $config);\n            } catch (\\Throwable $notificationError) {\n                $notification = ['sent' => false, 'message' => $notificationError->getMessage()];\n            }\n        }\n\n        Http::success(['referral' => $record, 'reciprocity_check' => $reciprocityCheck, 'notification' => $notification]);
+        $notification = ['sent' => false, 'message' => 'Notification not sent because this referral already existed.'];
+        if ($isNewReferral) {
+            try {
+                $notification = FederationNotificationService::notifyRemote($url, $config);
+            } catch (\Throwable $notificationError) {
+                $notification = ['sent' => false, 'message' => $notificationError->getMessage()];
+            }
+        }
+
+        Http::success(['referral' => $record, 'reciprocity_check' => $reciprocityCheck, 'notification' => $notification]);
     } catch (\Throwable $error) {
         Http::failure($error->getMessage(), 400);
     }
@@ -366,7 +375,7 @@ $router->add('POST', '/api/v1/admin/federation/referrals/{referralId}/notify', s
         Http::success([
             'notification' => FederationNotificationService::notifyRemote((string)($referral['url'] ?? ''), $config)
         ]);
-    } catch (\\Throwable $error) {
+    } catch (\Throwable $error) {
         Http::failure($error->getMessage(), 400);
     }
 });
