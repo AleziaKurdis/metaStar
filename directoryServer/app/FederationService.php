@@ -71,6 +71,11 @@ final class FederationService
             if ($peerNode === $currentNode) {
                 continue;
             }
+            $peerEntry = $oldEntries[$peerNode] ?? [];
+            $lastProcessed = (int)($peerEntry['lastProcessedTime'] ?? 0);
+            if (($now - $lastProcessed) <= $peerInterval) {
+                continue;
+            }
             try {
                 $response = $transport($peerNode, $currentNode);
             } catch (\Throwable $error) {
@@ -79,6 +84,7 @@ final class FederationService
             if (($response['status'] ?? '') !== 'success' || !is_array($response['data']['federation'] ?? null)) {
                 continue;
             }
+            $oldEntries[$peerNode]['lastProcessedTime'] = $now;
             foreach ($response['data']['federation'] as $entry) {
                 if (!is_array($entry) || !is_string($entry['node'] ?? null)) {
                     continue;
@@ -120,7 +126,6 @@ final class FederationService
                 'whenModified' => gmdate('c', $now),
             ];
             $entry['node'] = $node;
-            unset($entry['lastProcessedTime']);
             $records[] = $entry;
         }
         self::replaceFederationList($store, $records);
