@@ -7,6 +7,7 @@ use OvertePHP\IceRegistrationService;
 use OvertePHP\JsonStore;
 use OvertePHP\PlaceService;
 use OvertePHP\FederationService;
+use OvertePHP\FederationNotificationService;
 
 /** @var \OvertePHP\Router $router */
 
@@ -289,7 +290,8 @@ $router->add('POST', '/api/v1/admin/federation/referrals', static function (arra
         if (FederationService::isCurrentDirectoryServer($url, $config)) {
             Http::failure('You cannot refer this Directory Server to itself.', 400);
         }
-        $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);\n        $isNewReferral = $existingReferral === null;
+        $existingReferral = $store->first('federation_referrals', static fn(array $item): bool => ($item['url'] ?? '') === $url);
+        $isNewReferral = $existingReferral === null;
         if ($existingReferral !== null) {
             if (($existingReferral['trustStatus'] ?? 'trusted') === 'trusted') {
                 Http::failure('This referral is already registered.', 409);
