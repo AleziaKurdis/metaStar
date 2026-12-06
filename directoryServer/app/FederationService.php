@@ -275,12 +275,14 @@ final class FederationService
         JsonStore $store,
         string $url,
         string $currentNode,
-        ?int $now = null
+        ?int $now = null,
+        ?callable $referralTransport = null
     ): bool {
         $now ??= time();
         $normalizedUrl = self::normalizeReferralUrl($url);
         $normalizedCurrentNode = self::normalizeReferralUrl($currentNode);
-        $published = self::fetchReferralUrls($normalizedUrl);
+        $referralTransport ??= static fn(string $remoteUrl): array => self::fetchReferralUrls($remoteUrl);
+        $published = $referralTransport($normalizedUrl);
         $isReciprocal = false;
         foreach ($published['data']['referrals'] as $publishedUrl) {
             if (!is_string($publishedUrl)) {
@@ -291,7 +293,7 @@ final class FederationService
                     $isReciprocal = true;
                     break;
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
         }
@@ -304,7 +306,7 @@ final class FederationService
                 if (self::normalizeReferralUrl($referral['url']) !== $normalizedUrl) {
                     continue;
                 }
-            } catch (\\Throwable $error) {
+            } catch (\Throwable $error) {
                 continue;
             }
             $store->update('federation_referrals', (string)$referral['id'], [
