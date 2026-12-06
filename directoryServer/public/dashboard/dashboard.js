@@ -859,7 +859,7 @@
         }
 
         notice.hidden = false;
-        notice.textContent = referrals.length + ' referral(s) registered. Remote information is refreshed when this section is opened.';
+        notice.textContent = referrals.length + ' referral(s) registered. Trust status is checked when this section is refreshed.';
 
         const scroll = document.createElement('div');
         scroll.className = 'table-scroll';
@@ -914,27 +914,32 @@
 
             const actionsCell = document.createElement('td');
             actionsCell.className = 'actions-cell';
-            const distrusted = referral.trust_status === 'distrusted';
-            const nonReciprocal = referral.trust_status === 'non-reciprocal';
-            const retryTrust = nonReciprocal;
-            const restore = distrusted || retryTrust;
+            const distrusted = trustStatus === 'distrusted';
+            const nonReciprocal = trustStatus === 'non-reciprocal';
             const action = document.createElement('button');
             action.type = 'button';
-            action.className = restore
+            action.className = distrusted || nonReciprocal
                 ? 'secondary-button table-action'
                 : 'secondary-button danger-button table-action';
-            action.textContent = distrusted ? 'Restore trust' : (retryTrust ? 'Retry trust' : 'Distrust');
+            action.textContent = distrusted ? 'Restore trust' : (nonReciprocal ? 'Retry trust' : 'Distrust');
             action.addEventListener('click', async () => {
-                const message = restore
-                    ? (retryTrust
-                        ? 'Retry this referral as trusted and check reciprocity again?'
-                        : 'Restore trust in this Directory Server and allow federation propagation again?')
-                    : 'Distrust this Directory Server? Its referral record will be retained, but propagation will be refused.';
+                const message = distrusted
+                    ? 'Restore local trust in this Directory Server and allow federation propagation again?'
+                    : (nonReciprocal
+                        ? 'Check this referral now to see whether the remote Directory Server refers back?'
+                        : 'Distrust this Directory Server? Its referral record will be retained, but propagation will be refused.');
                 if (!window.confirm(message)) return;
                 action.disabled = true;
                 try {
                     const path = API + '/admin/federation/referrals/' + idPath(referral.id);
-                    await request(restore ? path + '/restore' : path, { method: restore ? 'POST' : 'DELETE' });
+                    if (distrusted) {
+                        await request(path + '/restore', { method: 'POST' });
+                    } else if (nonReciprocal) {
+                        const result = await request(path + '/check', { method: 'POST' });
+                        showMessage(result.message || 'Referral status checked.');
+                    } else {
+                        await request(path, { method: 'DELETE' });
+                    }
                     await Promise.all([loadFederationReferrals(), loadFederationList()]);
                 } catch (error) {
                     showMessage(error.message);
@@ -1062,6 +1067,15 @@
             if (section === 'places') await loadPlaces();
             if (section === 'ice') await loadIceStatus();
             if (section === 'federation') {
+                try {
+                    const check = await request(API + '/admin/federation/referrals/check', { method: 'POST' });
+                    if (check.unavailable > 0) {
+                        showMessage('Federation trust check completed: ' + numberText(check.checked) + ' checked, ' + numberText(check.unavailable) + ' unavailable. Previous statuses were preserved for unreachable servers.');
+                    }
+                } catch (error) {
+                    // Still load the Federation section if the optional status check fails.
+                    showMessage('Unable to check referral trust status: ' + error.message);
+                }
                 await Promise.all([loadFederationReferrals(), loadFederationList()]);
             }
         } catch (error) {
