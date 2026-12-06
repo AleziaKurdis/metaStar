@@ -276,6 +276,48 @@ foreach (glob($reciprocityStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
 }
 @rmdir($reciprocityStorage);
 
+// Adding a referral performs an immediate reciprocity check using the
+// existing public Referral API response shape.
+$immediateStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'metastar-federation-immediate-' . bin2hex(random_bytes(5));
+$immediateStore = new \OvertePHP\JsonStore($immediateStorage);
+$immediateStore->insert('federation_referrals', [
+    'id' => 'immediate-referral',
+    'url' => 'https://immediate-peer.example.org',
+    'trustStatus' => 'trusted',
+]);
+$immediateStore->insert('federation', [
+    'id' => 'immediate-peer',
+    'node' => 'https://immediate-peer.example.org',
+    'name' => 'Immediate Peer',
+]);
+$notReciprocal = FederationService::verifyReferralReciprocity(
+    $immediateStore,
+    'https://immediate-peer.example.org',
+    'https://local.example.org/server',
+    2000000000,
+    static fn(): array => ['status' => 'success', 'data' => ['referrals' => []]]
+);
+$immediateReferral = $immediateStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'immediate-referral');
+if ($notReciprocal || ($immediateReferral['trustStatus'] ?? '') !== 'non-reciprocal' ||
+    $immediateStore->first('federation', static fn(array $item): bool => ($item['id'] ?? '') === 'immediate-peer') !== null) {
+    throw new RuntimeException('The immediate referral check did not mark a one-way referral non-reciprocal.');
+}
+$reciprocal = FederationService::verifyReferralReciprocity(
+    $immediateStore,
+    'https://immediate-peer.example.org',
+    'https://local.example.org/server',
+    2000000001,
+    static fn(): array => ['status' => 'success', 'data' => ['referrals' => ['https://LOCAL.example.org/server/']]]
+);
+$immediateReferral = $immediateStore->first('federation_referrals', static fn(array $item): bool => ($item['id'] ?? '') === 'immediate-referral');
+if (!$reciprocal || ($immediateReferral['trustStatus'] ?? '') !== 'trusted') {
+    throw new RuntimeException('The immediate referral check did not recognize a reciprocal referral.');
+}
+foreach (glob($immediateStorage . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+    @unlink($file);
+}
+@rmdir($immediateStorage);
+
 // Test-only overrides must not affect production when debug mode is disabled.
 $productionConfig = [
     'metaverse_server_url' => 'https://local.example.org/server',
