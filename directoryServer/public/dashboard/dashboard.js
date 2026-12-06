@@ -902,10 +902,10 @@
             const modifiedCell = document.createElement('td');
             const modified = referral.distrusted_at || referral.when_modified || referral.when_created || '';
             modifiedCell.textContent = dateTimeText(modified);
-            if (referral.trust_status === 'distrusted') {
+            if (referral.trust_status === 'distrusted' || referral.trust_status === 'non-reciprocal') {
                 const status = document.createElement('div');
                 status.className = 'pill warn';
-                status.textContent = 'Distrusted';
+                status.textContent = referral.trust_status === 'distrusted' ? 'Distrusted' : 'Non-reciprocal';
                 modifiedCell.appendChild(status);
             }
 
