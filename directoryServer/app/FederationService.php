@@ -240,6 +240,34 @@ final class FederationService
                     $store->update('federation_link_state', (string)$snapshot['id'], $snapshot)
                         ?? $store->insert('federation_link_state', $snapshot);
                     $snapshots[$node] = $snapshot;
+
+                    // A successful authoritative snapshot also refreshes the
+                    // local referral's reciprocity status. Network failures do
+                    // not change the last known status.
+                    foreach ($store->all('federation_referrals') as $localReferral) {
+                        if (empty($localReferral['id']) ||
+                            ($localReferral['trustStatus'] ?? 'trusted') === 'distrusted' ||
+                            !is_string($localReferral['url'] ?? null)) {
+                            continue;
+                        }
+                        try {
+                            if (self::normalizeReferralUrl($localReferral['url']) !== $node) {
+                                continue;
+                            }
+                        } catch (\\Throwable $error) {
+                            continue;
+                        }
+                        $reciprocal = isset($links[$currentNode]);
+                        $newTrustStatus = $reciprocal ? 'trusted' : 'non-reciprocal';
+                        if (($localReferral['trustStatus'] ?? 'trusted') !== $newTrustStatus) {
+                            $store->update('federation_referrals', (string)$localReferral['id'], [
+                                'trustStatus' => $newTrustStatus,
+                                'whenModified' => gmdate('c', $now),
+                            ]);
+                        }
+                        break;
+                    }
+
                     foreach (array_keys($links) as $linkNode) {
                         if (!isset($queued[$linkNode]) && $linkNode !== $currentNode) {
                             $queue[] = $linkNode;
