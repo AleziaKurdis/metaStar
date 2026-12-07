@@ -6,6 +6,7 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 
 - [Project overview and status](../README.md)
 - [Architecture](architecture.md)
+- [Federation lifecycle](federation-lifecycle.md)
 - [API reference](api-reference.md)
 - [API usage examples](api-usage-examples.md)
 - [Directory Server ↔ ICE registration and operations](ice-registration.md)
@@ -23,6 +24,6 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 
 The repository contains two independently deployable services. Their APIs and deployment procedures are documented separately, even where they cooperate.
 
-The implementation is the source of truth for endpoint behavior. The API reference identifies the component that owns each endpoint and distinguishes public routes from authenticated or administrator-only routes. The API usage examples show requests and response shapes derived from the current handlers and operator documentation. Where behavior is not yet verified against unmodified Overte binaries, the documentation says so explicitly.
+The implementation is the source of truth for endpoint behavior. The API reference identifies the component that owns each endpoint and distinguishes public routes from authenticated or administrator-only routes. The API usage examples show requests and response shapes derived from the current handlers and operator documentation. The federation lifecycle guide explains the referral, reciprocity, trust, graph-refresh, and restoration process. Where behavior is not yet verified against unmodified Overte binaries, the documentation says so explicitly.
 
 Diagrams and other shared visual assets belong in [images/](images/). Prefer source-controlled, editable diagram formats (for example Mermaid in Markdown) when a rendered image is not necessary.
