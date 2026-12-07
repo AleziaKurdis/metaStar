@@ -66,7 +66,7 @@ The service runs as the unprivileged overte-ice account. Its systemd unit grants
 
 The HTTPS health endpoint is:
 
-    curl --fail --silent --show-error https://PUBLIC_IP/health
+    curl --fail --silent --show-error --cacert /var/lib/overte-ice/tls.crt https://PUBLIC_IP/health
 
 The first run generates a self-signed TLS certificate for the configured advertised IP. A client will not trust that certificate automatically; configure the Directory Server to trust it as described below. Do not disable TLS verification to bypass a certificate error.
 
