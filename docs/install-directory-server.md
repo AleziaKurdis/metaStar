@@ -75,9 +75,9 @@ Normal visitors can register at /register/ and sign in at /login/. Regular accou
 
 ## 6. Configure email (optional)
 
-Email verification and password recovery use PHP's native mail() transport. They are disabled by default. Configure the host's mail transport and a valid sender address before enabling them.
+Email verification and password recovery use PHP's native mail() transport. The base configuration and example local configuration keep email disabled. Configure the host's mail transport and a valid sender address before enabling it.
 
-In config/local.php, review email_enabled, email_from, email_from_name, email_verification_enabled, and password_reset_url. Test actual delivery and generated links on the hosting provider before enabling verification for public registration.
+In config/local.php, set email_enabled to true only after testing the host mail transport, then review email_from, email_from_name, email_verification_enabled, and password_reset_url. Email verification is a separate switch; leave it disabled until verification links have also been tested.
 
 ## 7. Configure maintenance
 

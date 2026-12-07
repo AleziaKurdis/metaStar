@@ -7,9 +7,12 @@ return [
     // Optional default landing Place name or URL advertised in metaverse_info.
     'default_place' => '',
     'metaverse_server_url' => 'https://metaverse.example.com',
-    'default_ice_server_url' => 'https://ice.example.com',
-    // Separate HTTPS control endpoint used by the Directory Server CLI sync.
-    'ice_control_url' => 'https://203.0.113.10:7337',
+    // Public ICE address advertised to Overte; its UDP protocol port is configured separately.
+    'default_ice_server_url' => 'https://203.0.113.10',
+    'default_ice_server_port' => 7337,
+    // HTTPS control API origin used by Directory Server CLI sync (TCP 443 by default).
+    // Do not use the ICE UDP port 7337 here.
+    'ice_control_url' => 'https://203.0.113.10',
     // PEM CA/certificate file that explicitly trusts the ICE HTTPS certificate.
     // Public ICE server certificate copied into this private, non-public folder.
     'ice_control_ca_file' => dirname(__DIR__) . '/certificates/ice-server.crt',
@@ -43,7 +46,8 @@ return [
     'heartbeat_seconds_until_offline' => 300,
     'handshake_request_expiration_minutes' => 1,
     'relationship_request_expiration_days' => 14,
-    'email_enabled' => true,
+    // Keep disabled until the host mail transport and sender address have been tested.
+    'email_enabled' => false,
     'email_from' => 'noreply@example.com',
     'email_from_name' => 'My Overte Metaverse',
     'email_verification_enabled' => false,
