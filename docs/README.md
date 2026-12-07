@@ -18,6 +18,8 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 - [ICE enrollment protocol](../iceServer/docs/enrollment.md)
 - [ICE TLS certificates](../iceServer/docs/tls-certificates.md)
 - [ICE protocol notes](../iceServer/docs/protocol-notes.md)
+- [ICE UDP ingress and queueing](../iceServer/docs/udp-ingress.md)
+- [ICE heartbeat security and rate limiting](../iceServer/docs/heartbeat-security.md)
 - [Overte interoperability test procedure](../iceServer/docs/overte-interoperability.md)
 
 ## Documentation principles

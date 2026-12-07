@@ -2,6 +2,8 @@
 
 This is an implementation-oriented route inventory for the current metaStar source tree. It is not a claim that every route has been validated against every Overte client version. The Directory Server aims to preserve the relevant Iamus/Overte API contracts; metaStar-specific administration, federation, and ICE integration routes are identified separately.
 
+For copyable request examples, see [API usage examples](api-usage-examples.md). For the referral and trust lifecycle behind the federation routes, see [Federation lifecycle and trust model](federation-lifecycle.md).
+
 ## Which service owns which API?
 
 | API | Service | Transport | Purpose |
@@ -129,7 +131,7 @@ Account verification and password-reset routes:
 | DELETE | `/api/v1/admin/federation/referrals/{referralId}` | Admin | Mark a referral distrusted and remove its matching local federation entry |
 | POST | `/api/v1/admin/federation/referrals/{referralId}/restore` | Admin | Restore local authorization; reciprocity remains unconfirmed until checked |
 
-Federation is a graph of Directory Servers and reciprocal referrals. A referral being present locally does not by itself prove reciprocity. A remote request failure is inconclusive and must not be interpreted as proof that the remote server distrusts this server. See [architecture](architecture.md) for the current model.
+Federation is a graph of Directory Servers and reciprocal referrals. A referral being present locally does not by itself prove reciprocity. A remote request failure is inconclusive and must not be interpreted as proof that the remote server distrusts this server. See [architecture](architecture.md) for the high-level model and [Federation lifecycle and trust model](federation-lifecycle.md) for detailed behavior.
 
 ## Directory Server — ICE administration
 
@@ -158,4 +160,4 @@ The UDP ICE data protocol is not an HTTP API. Its current implementation covers 
 
 ## Request and response details
 
-This inventory intentionally summarizes route purposes rather than duplicating every request schema. For exact request fields, validation, status codes, and response envelopes, consult the corresponding route handler and service implementation. The next documentation increment should expand the highest-use compatibility endpoints with verified JSON examples and error cases.
+This inventory intentionally summarizes route purposes rather than duplicating every request schema. For exact request fields, validation, status codes, and response envelopes, consult the corresponding route handler and service implementation. For common copyable workflows, see [API usage examples](api-usage-examples.md). The next documentation increment should expand the highest-use compatibility endpoints with verified JSON examples and error cases.
