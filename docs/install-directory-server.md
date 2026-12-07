@@ -1,114 +1,131 @@
-# Install the metaStar Directory Server
+# Install the metaStar ICE Server
 
-This guide installs the PHP Directory Server on conventional PHP hosting, including shared hosting. It can be installed independently of the Go ICE Server.
+This guide installs the standalone Go ICE service on a Linux host. The ICE Server is independent of the PHP Directory Server and can support multiple Directory Services.
 
-> **Project status:** metaStar is under development and is not production-ready. Review the compatibility and security notes in the [project README](../README.md) before exposing an instance publicly.
+> **Important compatibility warning:** the current ICE implementation is a development prototype. It handles a limited subset of the Overte ICE UDP protocol, does not implement the full reliable UDT transport, and has not been validated end-to-end against unmodified Overte Domain Servers and clients. Do not use it as a production replacement for the official ICE service until live interoperability testing has passed.
 
-## 1. Prepare the hosting account
+## 1. Prepare the host and network
 
-You need:
+The supplied installer currently supports Linux x86_64 and installs a precompiled binary. The host needs:
 
-- PHP 8.2 or newer.
-- PHP cURL and OpenSSL extensions (the automated PHP test job runs with these extensions).
-- HTTPS enabled for the Directory Server hostname.
-- Apache rewrite support for the supplied .htaccess routing, or equivalent routing configured by the host.
-- A private writable location for JSON data and configuration.
+- Linux x86_64 with systemd.
+- Root/sudo access for installation.
+- A public IPv4 or IPv6 address reachable by Overte peers.
+- OpenSSL, used to generate the enrollment secret and initial self-signed certificate.
+- Firewall and router access for the ICE ports.
 
-The application uses native PHP and JSON files. It does not require MySQL, Composer, Node.js, npm, Vue, or a frontend build step.
+Default listeners:
 
-## 2. Upload the files and set the document root
+| Transport | Port | Purpose |
+|---|---:|---|
+| UDP | 7337 | Overte ICE protocol |
+| TCP | 443 | HTTPS enrollment, registration, and diagnostics |
 
-Upload the complete repository's directoryServer/ directory to the hosting account.
+The service binds both listeners directly; a web server or reverse proxy is not required. Forward UDP 7337 and TCP 443 from the router to the ICE host, and allow the same ports in the host firewall.
 
-**Recommended:** set the site's document root to directoryServer/public/. Only files in public/ should be served; keep app/, config/, data/, certificates/, and tests/ outside the document root.
+For UFW:
 
-If the hosting provider requires the project root to be the document root, the included root .htaccess forwards requests into public/ and blocks several private directories. Apache rewrite support is required. The public/.htaccess file handles front-controller routing. Preserve hosting-specific PHP handler directives already present in .htaccess (for example, a cPanel PHP version handler) when replacing or merging the file. Prefer the public/ document root, especially when storing TLS trust files.
+    sudo ufw allow 443/tcp
+    sudo ufw allow 7337/udp
 
-Do not upload a live config/local.php, production data, or private credentials to a public repository.
+If the host is behind NAT, configure router port forwarding as well. A successful local service start does not prove public Internet reachability.
 
-## 3. Configure the Directory Server
+## 2. Obtain and extract the complete package
 
-Copy config/local.php.example to config/local.php and edit it. Set at least:
+Use a repository release/package that includes the precompiled executable at iceServer/bin/overte-ice-server, along with the scripts/ and systemd/ directories.
 
-- metaverse_name and metaverse_nick_name — display names.
-- metaverse_server_url — public HTTPS base URL of this Directory Server.
-- storage_path — private writable JSON storage directory. The default is directoryServer/data; use a path outside the document root.
-- base_admin_account — username reserved for the first administrator.
-- initial_admin_setup_key — a private random secret of at least 32 characters.
+Extract the package on the ICE host. The installer checks for the precompiled binary and exits if it is missing. It currently supports x86_64 only; it does not compile the Go source during installation.
 
-Generate the setup key and Place API key-encryption key with PHP:
+From the extracted iceServer/ directory, run:
 
-    php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+    sudo ./scripts/install.sh
 
-Set the generated 64-character hexadecimal value as initial_admin_setup_key. Also set place_api_key_encryption_key to a separate generated value. This second key is required for creating or rotating Place API keys. Keep it stable and include it in secure backups; losing it makes encrypted Place keys unrecoverable.
+## 3. Run the installer
 
-Example of the essential configuration (merge these entries into the returned PHP array; retain other settings you need):
+On first installation, the script:
 
-    return [
-        'metaverse_name' => 'My Overte Metaverse',
-        'metaverse_nick_name' => 'My Metaverse',
-        'metaverse_server_url' => 'https://directory.example.org',
-        'storage_path' => dirname(__DIR__) . '/data',
-        'base_admin_account' => 'admin',
-        'initial_admin_setup_key' => 'REPLACE_WITH_A_RANDOM_64_CHARACTER_SECRET',
-        'place_api_key_encryption_key' => 'REPLACE_WITH_A_DIFFERENT_64_HEX_CHARACTER_KEY',
-    ];
+1. Creates the restricted overte-ice system account if it does not exist.
+2. Creates /etc/overte-ice/ and /var/lib/overte-ice/ with restricted ownership and permissions.
+3. Installs the precompiled binary at /usr/local/bin/overte-ice-server.
+4. Prompts for the public IPv4 or IPv6 address to advertise and use in the initial HTTPS certificate.
+5. Creates /etc/overte-ice/config.json with UDP 7337, HTTPS control TCP 443, data and TLS paths, and a randomly generated 64-character enrollment secret.
+6. Installs and enables the systemd service.
 
-Do not commit the real local.php, either secret, or any private data.
+**Save the enrollment secret printed by the installer immediately.** It is the shared bootstrap secret used for first-time Directory Server enrollment. Store it securely. Do not paste it into a public issue, commit it to Git, or place it in a web-accessible file.
 
-## 4. Set storage permissions
+The installer preserves an existing /etc/overte-ice/config.json. It does not overwrite existing configuration or rotate its secret on subsequent runs.
 
-The PHP process must be able to create and update files in storage_path. A typical starting permission is 750 or 770, depending on the hosting account's PHP user and group.
+## 4. Check the service
 
-Keep the data directory outside the public document root. It contains account records, domains, places, tokens, sessions, relationship requests, scheduler state, and other private JSON collections. Back up the complete directory.
+Run:
 
-## 5. Create the first administrator
+    sudo systemctl status overte-ice
+    sudo journalctl -u overte-ice -f
 
-1. Open https://directory.example.org/setup/.
-2. Enter the configured setup key, administrator email address, and a password of at least 12 characters.
-3. Complete setup and sign in at /login/.
-4. Open /dashboard/ to verify administrator access.
+The service runs as the unprivileged overte-ice account. Its systemd unit grants CAP_NET_BIND_SERVICE to bind privileged ports. Persistent registry and TLS files are stored under /var/lib/overte-ice/; configuration is stored under /etc/overte-ice/.
 
-Initial setup is available only while the account store is empty and the setup key is configured. Once the first account is created, setup is permanently disabled for that data store. Keep the setup key private even after setup.
+The HTTPS health endpoint is:
 
-Normal visitors can register at /register/ and sign in at /login/. Regular accounts are sent to /account/; administrators are sent to /dashboard/.
+    curl --fail --silent --show-error --cacert /var/lib/overte-ice/tls.crt https://PUBLIC_IP/health
 
-## 6. Configure email (optional)
+The first run generates a self-signed TLS certificate for the configured advertised IP. A client will not trust that certificate automatically; configure the Directory Server to trust it as described below. Do not disable TLS verification to bypass a certificate error.
 
-Email verification and password recovery use PHP's native mail() transport. They are disabled by default. Configure the host's mail transport and a valid sender address before enabling them.
+## 5. Configure TLS trust
 
-In config/local.php, review email_enabled, email_from, email_from_name, email_verification_enabled, and password_reset_url. Test actual delivery and generated links on the hosting provider before enabling verification for public registration.
+For controlled testing, copy the self-signed public certificate securely to the Directory Server host and configure it as the trust file. The Directory Server's ice_control_url must use the same IP address that appears in the certificate.
 
-## 7. Configure maintenance
+For a DNS hostname and a publicly trusted certificate, follow [TLS certificate setup](../iceServer/docs/tls-certificates.md). The ICE control hostname can be a DNS name while advertise_ip remains the public IP address used by Overte for UDP.
 
-The Directory Server runs throttled maintenance during normal incoming requests; it does not require a resident daemon.
+Keep the ICE private key on the ICE host. Copy only the public certificate or CA certificate to the Directory Server host.
 
-For low-traffic instances, add a cron job to run the maintenance script every 2–3 minutes (adjust the PHP and project paths):
+## 6. Enroll a Directory Server
 
-    */3 * * * * /usr/bin/php /path/to/directoryServer/bin/maintenance.php >> /path/to/private-logs/maintenance.log 2>&1
+Each Directory Server enrolls separately and receives its own registration token. One ICE service can therefore serve multiple independent Directory Services.
 
-If you later connect this Directory Server to the metaStar ICE Server, configure the separate scheduler worker as described in [ICE registration and operations](ice-registration.md).
+On the PHP Directory Server, configure these values in directoryServer/config/local.php:
 
-## 8. Verify the installation
+    'metaverse_server_url' => 'https://directory.example.org',
+    'default_ice_server_url' => 'https://PUBLIC_ICE_IP',
+    'default_ice_server_port' => 7337,
+    'ice_control_url' => 'https://PUBLIC_ICE_IP',
+    'ice_control_ca_file' => dirname(__DIR__) . '/certificates/ice-server.crt',
+    'ice_directory_id' => 'a-stable-unique-directory-id',
 
-- Open the public welcome page at /.
-- Sign in to /dashboard/ and confirm the first administrator is recognized.
-- Check the public metadata endpoint: GET /api/v1/metaverse_info.
-- Check the public ICE discovery endpoint after configuring an advertised ICE address: GET /api/v1/ice-server.
-- Confirm data/ and config/local.php cannot be downloaded through the web server.
-- Review the PHP error log if a request returns HTTP 500.
+The settings have different purposes:
 
-The Directory Server supports the Overte-compatible /server URL prefix in addition to root-level API paths.
+- default_ice_server_url is the public ICE address advertised to Overte. Its protocol port is configured separately by default_ice_server_port.
+- ice_control_url is the HTTPS control API origin used for enrollment and synchronization. It normally uses TCP 443.
+- ice_control_ca_file points to a PEM certificate/CA file trusted by PHP cURL.
+- ice_directory_id is a stable unique ID. Do not change it after enrollment.
 
-## 9. Backups and upgrades
+Create the certificate folder if needed and securely copy the ICE public certificate there. Keep it outside the web document root. See [Directory Server ↔ ICE registration](ice-registration.md) for the full trust and enrollment procedure.
 
-Back up together:
+From the Directory Server's directoryServer/ directory, enroll once:
 
-- The complete private data/ directory.
-- config/local.php.
-- The Place API key-encryption key and other secret material needed to decrypt or authenticate stored data.
-- Any private CA/certificate files configured for outbound ICE control API verification.
+    export OVERTE_ICE_ENROLLMENT_SECRET='THE_SECRET_PRINTED_DURING_ICE_INSTALL'
+    php bin/ice-sync.php enroll
+    unset OVERTE_ICE_ENROLLMENT_SECRET
 
-Keep backups private and test restoration. Do not change or regenerate the Place API key-encryption key during an upgrade.
+The Directory Server stores its individual registration token in its private data/ice-registration.json file. Do not delete this file casually or copy it into public storage.
 
-For endpoint details and example requests, see the [API reference](api-reference.md) and [API usage examples](api-usage-examples.md). For component features and compatibility notes, see the [Directory Server README](../directoryServer/README.md).
+## 7. Keep domain ownership synchronized
+
+After enrollment, domain creation and deletion enqueue immediate synchronization. Domain heartbeats enqueue periodic synchronization when due. The PHP scheduler worker must run to process the queue; configure it to run every minute:
+
+    * * * * * /usr/bin/php /path/to/directoryServer/bin/scheduler.php >> /path/to/private-logs/scheduler.log 2>&1
+
+You can also request a manual synchronization:
+
+    php bin/ice-sync.php sync
+
+The ICE service replaces the complete domain UUID ownership list for that Directory Server. A registration token is specific to one Directory Server and must not be shared with another.
+
+## 8. Upgrade and recovery cautions
+
+- Review /etc/overte-ice/config.json before upgrading an existing installation, especially older 0.2.0-dev configurations. The installer preserves existing configuration; it does not automatically migrate every old setting.
+- Keep backups of the configuration, registry data, TLS certificate/key pair, and enrollment secret.
+- Do not change ice_directory_id after enrollment.
+- If a Directory Server loses its individual registration token, use the documented recovery operation rather than deleting its local registration file.
+- If switching an enrolled Directory Server to a different ICE host, disconnect from the old host while its original ice_control_url is still configured, then configure and enroll with the new host.
+
+For protocol limitations and required live testing, see the [Overte interoperability test procedure](../iceServer/docs/overte-interoperability.md) and the [ICE Server README](../iceServer/README.md).
