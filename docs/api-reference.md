@@ -2,7 +2,7 @@
 
 This is an implementation-oriented route inventory for the current metaStar source tree. It is not a claim that every route has been validated against every Overte client version. The Directory Server aims to preserve the relevant Iamus/Overte API contracts; metaStar-specific administration, federation, and ICE integration routes are identified separately.
 
-For copyable request examples, see [API usage examples](api-usage-examples.md). For the referral and trust lifecycle behind the federation routes, see [Federation lifecycle and trust model](federation-lifecycle.md).
+For installation procedures, see [Install the Directory Server](install-directory-server.md) and [Install the ICE Server](install-ice-server.md). For copyable request examples, see [API usage examples](api-usage-examples.md). For the referral and trust lifecycle behind the federation routes, see [Federation lifecycle and trust model](federation-lifecycle.md).
 
 ## Which service owns which API?
 
@@ -65,6 +65,8 @@ Account verification and password-reset routes:
 | GET | `/api/v1/domains` | Account | List domains sponsored by the authenticated account |
 | POST | `/api/v1/domains` | Account | Create a domain and its initial place |
 | GET | `/api/v1/domains/{domainId}` | Public compatibility behavior | Read domain information |
+| GET | `/api/v1/domains/{domainId}/field/{fieldname}` | Public/field-specific | Read a domain field |
+| POST | `/api/v1/domains/{domainId}/field/{fieldname}` | Domain credential / ownership rules | Update a domain field |
 | PUT | `/api/v1/domains/{domainId}` | Domain API key, domain token, sponsor, or admin depending on fields | Update domain information and heartbeat data |
 | DELETE | `/api/v1/domains/{domainId}` | Ownership/admin rules | Delete a domain |
 | GET | `/api/v1/domains/{domainId}/public_key` | Public | Read a domain public key |
@@ -96,6 +98,7 @@ Account verification and password-reset routes:
 | POST | `/api/v1/user/friends` | Account | Add a friend |
 | DELETE | `/api/v1/user/friends/{param1}` | Account | Remove a friend |
 | GET | `/api/v1/user/connections` | Account | List connections |
+| GET | `/api/v1/users/connections` | Account | List connection details for the current user |
 | POST | `/api/v1/user/connections` | Account | Explicitly rejected; connections cannot be added this way |
 | DELETE | `/api/v1/user/connections/{param1}` | Account | Remove a connection |
 | POST | `/api/v1/user/connection_request` | Account | Handle a connection request |
@@ -104,6 +107,9 @@ Account verification and password-reset routes:
 | POST | `/api/v1/user/locker` | Account | Replace locker data |
 | PUT | `/api/v1/user/public_key` | Account | Upload the user's session public key |
 | GET | `/api/v1/users/{accountId}/public_key` | Public | Read a user's simplified public-key information |
+| GET | `/api/v1/profile/{accountId}` | Public/profile visibility rules | Read one public profile |
+| GET | `/api/v1/profiles` | Public/profile visibility rules | List visible profiles |
+| GET | `/api/v1/user/profile` | Account | Read the current user's profile |
 | GET | `/api/v1/user/relationship-requests` | Account | List relationship requests |
 | POST | `/api/v1/user/relationship-requests` | Account | Create a relationship request |
 | POST | `/api/v1/user/relationship-requests/{requestId}/accept` | Recipient account | Accept a relationship request |
@@ -147,12 +153,18 @@ The Directory Server also has CLI operations. See [ICE registration and operatio
 
 ## ICE Server — HTTPS control API
 
-The Go ICE service exposes its own control API. The following endpoints are documented by the current ICE service operator guide:
+The Go ICE service exposes its own control API. The routes below are registered by the current Go server. The health endpoint is public; enrollment/recovery use the bootstrap secret, and registration, unregister, and peer inspection use the directory-specific registration token:
 
 | Method | Path | Authentication | Purpose |
 |---|---|---|---|
 | POST | `/v1/enroll` | Shared bootstrap secret | First-time Directory Service enrollment; returns a directory-specific registration token |
 | POST | `/v1/register` | Directory registration token | Replace the complete domain UUID ownership list |
+| POST | `/v1/unregister` | Directory registration token | Revoke registration and release the directory's domain UUID ownership |
+| GET | `/health` | Public | Basic HTTPS service health check |
+| POST | `/v1/enroll` | Shared bootstrap secret | First-time Directory Service enrollment; returns a directory-specific registration token |
+| POST | `/v1/recover` | Shared bootstrap secret | Recover/rotate a Directory Service registration token |
+| POST | `/v1/register` | Directory registration token | Replace the complete domain UUID ownership list |
+| PUT | `/v1/register` | Directory registration token | Compatibility method for complete domain UUID ownership synchronization |
 | POST | `/v1/unregister` | Directory registration token | Revoke registration and release the directory's domain UUID ownership |
 | GET | `/v1/peers?directory_id={directoryId}` | Directory registration token | List only the requesting directory's currently admitted active peers |
 
