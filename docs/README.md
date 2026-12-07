@@ -4,6 +4,7 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 
 ## Start here
 
+- [End-to-end deployment checklist](deployment-checklist.md)
 - [Install the Directory Server](install-directory-server.md)
 - [Install the ICE Server](install-ice-server.md)
 - [Project overview and status](../README.md)
