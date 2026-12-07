@@ -8,7 +8,7 @@ return [
     'default_place' => '',
     'metaverse_server_url' => 'https://metaverse.example.com',
     // Public ICE address advertised to Overte; its UDP protocol port is configured separately.
-    'default_ice_server_url' => 'https://ice.example.com',
+    'default_ice_server_url' => 'https://203.0.113.10',
     'default_ice_server_port' => 7337,
     // HTTPS control API origin used by Directory Server CLI sync (TCP 443 by default).
     // Do not use the ICE UDP port 7337 here.
