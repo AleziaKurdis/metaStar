@@ -12,6 +12,23 @@ The standalone Go ICE Server provides Overte's rendezvous/peer-coordination prot
 
 **Compatibility status:** the Go implementation is still under development. Its current packet implementation covers a limited subset of the Overte ICE protocol. It does not implement the full reliable UDT transport and has not yet been validated end-to-end against unmodified Overte Domain Servers and clients. Source-level tests are not proof of interoperability. Do not treat the ICE service as a production replacement until live interoperability testing has passed.
 
+## System overview
+
+The following diagram shows the service boundaries and the two independent relationships: Directory Server federation and Directory-to-ICE registration.
+
+```mermaid
+flowchart LR
+    Client["Overte clients and Domain Servers"]
+    DS["PHP Directory Server"]
+    OtherDS["Other Directory Servers"]
+    ICE["Go ICE Server"]
+
+    Client <-->|"HTTPS: Directory API"| DS
+    DS <-->|"HTTPS: federation API"| OtherDS
+    DS -->|"HTTPS: enroll / register / peers"| ICE
+    Client <-->|"UDP: ICE protocol"| ICE
+```
+
 ## Deployment separation
 
 The Directory Server and ICE Server are independent processes and may run on different machines and networks. Multiple independently operated Directory Servers can register with one ICE Server. The Directory Server can also federate with other Directory Servers independently of the ICE service.
