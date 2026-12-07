@@ -79,15 +79,15 @@ Email verification and password recovery use PHP's native mail() transport. The 
 
 In config/local.php, set email_enabled to true only after testing the host mail transport, then review email_from, email_from_name, email_verification_enabled, and password_reset_url. Email verification is a separate switch; leave it disabled until verification links have also been tested.
 
-## 7. Configure maintenance
+## 7. Maintenance and background tasks
 
-The Directory Server runs throttled maintenance during normal incoming requests; it does not require a resident daemon.
+Normal Directory Server maintenance is request-driven and throttled. It runs through the regular PHP request handler, including when the Directory Server receives Domain Server heartbeat requests or someone accesses the Admin Dashboard. No cron job or permanently running process is needed for this maintenance.
 
-For low-traffic instances, add a cron job to run the maintenance script every 2–3 minutes (adjust the PHP and project paths):
+If an instance has no domains and receives no requests, maintenance simply remains idle until another request arrives. This is intentional; there is no need to run maintenance continuously for an inactive Directory Server.
 
-    */3 * * * * /usr/bin/php /path/to/directoryServer/bin/maintenance.php >> /path/to/private-logs/maintenance.log 2>&1
+The optional `bin/maintenance.php` command can also be run manually from the command line when needed.
 
-If you later connect this Directory Server to the metaStar ICE Server, configure the separate scheduler worker as described in [ICE registration and operations](ice-registration.md).
+If you connect this Directory Server to the metaStar ICE Server, its queued registration and synchronization tasks are handled separately. Configure the ICE scheduler worker as described in [ICE registration and operations](ice-registration.md); that worker does require scheduled execution.
 
 ## 8. Verify the installation
 
