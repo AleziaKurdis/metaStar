@@ -157,9 +157,6 @@ The Go ICE service exposes its own control API. The routes below are registered 
 
 | Method | Path | Authentication | Purpose |
 |---|---|---|---|
-| POST | `/v1/enroll` | Shared bootstrap secret | First-time Directory Service enrollment; returns a directory-specific registration token |
-| POST | `/v1/register` | Directory registration token | Replace the complete domain UUID ownership list |
-| POST | `/v1/unregister` | Directory registration token | Revoke registration and release the directory's domain UUID ownership |
 | GET | `/health` | Public | Basic HTTPS service health check |
 | POST | `/v1/enroll` | Shared bootstrap secret | First-time Directory Service enrollment; returns a directory-specific registration token |
 | POST | `/v1/recover` | Shared bootstrap secret | Recover/rotate a Directory Service registration token |
