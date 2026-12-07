@@ -51,6 +51,8 @@ The federation graph is based on reciprocal referrals. A server is not considere
 
 Federation notification emails are separate from federation trust. A referral request can notify remote administrators, but it does not create a reciprocal referral or change trust status.
 
+For the operational sequence, trust-state definitions, propagation behavior, and restoration procedure, see the [federation lifecycle and trust model](federation-lifecycle.md). The complete route inventory is in the [API reference](api-reference.md), with copyable examples in the [API usage guide](api-usage-examples.md).
+
 ## ICE registration and domain ownership
 
 The ICE Server maintains a mapping from each registered domain UUID to the Directory Service that owns it. Conflicting ownership claims must be rejected. Each Directory Service receives its own registration token, which is revocable.
@@ -58,6 +60,8 @@ The ICE Server maintains a mapping from each registered domain UUID to the Direc
 First-time enrollment uses a shared bootstrap secret and returns a directory-specific registration token. Subsequent synchronization uses that token and submits the complete current domain UUID list. An empty list releases all domain UUID ownership for that directory while retaining the directory registration. Unregistering revokes the registration and releases its ownership.
 
 The PHP Directory Server keeps the ICE registration token in private storage. Domain creation/deletion and periodic heartbeat processing queue local reconciliation work. A CLI scheduler worker performs outbound HTTPS calls, allowing failed work to be retried without making HTTP heartbeat requests wait for the ICE service.
+
+For enrollment, certificate setup, and scheduled synchronization, see [ICE registration and operations](ice-registration.md).
 
 ## Security boundaries
 
