@@ -18,6 +18,12 @@ metaStar is organized as a monorepo with two independently deployable services:
 
 The services are developed together but do not need to run on the same machine. One ICE service is intended to support multiple independent Directory Services.
 
+## Origins and AI-assisted development
+
+The metaStar Directory Server began as a rewrite of the [Iamus project](https://github.com/overte-org/iamus), the metaverse directory server used by Overte. The goal was to reimplement and extend that directory-service functionality as an independently maintainable PHP project, while keeping compatibility with the Overte ecosystem in mind.
+
+AI tools have assisted the development of metaStar, including code analysis, implementation, documentation, and testing support. The project remains human-directed: design choices, review, integration, and validation are carried out as part of the project's development process. AI assistance is disclosed here as part of the project's origins and development approach.
+
 ## Project status
 
 **Development only. Not production-ready.** The current Go ICE implementation is an early prototype. Compatibility with unmodified Overte Domain Servers and clients must be demonstrated using real protocol interoperability tests before it can replace the official ICE service. Do not expose an unreviewed development service as a production endpoint.
