@@ -27,6 +27,7 @@ The services are developed together but do not need to run on the same machine. 
 Start with the [documentation index](docs/README.md).
 
 - [Deployment checklist](docs/deployment-checklist.md)
+- [Operations and recovery guide](docs/operations-recovery.md)
 - [Installation: Directory Server](docs/install-directory-server.md)
 - [Installation: ICE Server](docs/install-ice-server.md)
 - [Architecture](docs/architecture.md)
@@ -36,6 +37,15 @@ Start with the [documentation index](docs/README.md).
 - [Directory Server ↔ ICE registration and operations](docs/ice-registration.md)
 - [Directory Server component guide](directoryServer/README.md)
 - [ICE Server component guide](iceServer/README.md)
+
+## Current Overte integration limitations
+
+The Directory Server and ICE components expose the discovery and federation APIs needed for the intended multi-directory architecture, but the corresponding integration is not yet complete in the unmodified Overte applications:
+
+- **ICE server discovery:** metaStar provides `GET /api/v1/ice-server` so a Domain Server can obtain the public ICE hostname and UDP port from its configured Directory Server. The current Overte Domain Server integration does not yet reliably use this Directory-Server-provided value in place of its existing ICE-server configuration/lookup behavior. A compatible Domain Server change is still required; configuring metaStar alone does not make an unmodified Domain Server discover a different ICE server automatically.
+- **Cross-Directory-Server Place navigation:** the current Overte Interface cannot yet select or follow a different Directory Server and resolve a Place name against that remote Directory Server as part of navigation. metaStar federation can publish directory and Place discovery data, but this client-side navigation and name-resolution flow is not yet implemented end to end in the unmodified Interface.
+
+These are integration limitations in the Overte Domain Server and Interface, not evidence that the metaStar endpoints are unavailable. Until the corresponding Overte-side changes are implemented and tested, a federated Directory Server list should not be interpreted as complete cross-directory teleport/navigation support.
 
 ## Repository layout
 
