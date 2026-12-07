@@ -26,6 +26,8 @@ The services are developed together but do not need to run on the same machine. 
 
 Start with the [documentation index](docs/README.md).
 
+- [Installation: Directory Server](docs/install-directory-server.md)
+- [Installation: ICE Server](docs/install-ice-server.md)
 - [Architecture](docs/architecture.md)
 - [Federation lifecycle and trust model](docs/federation-lifecycle.md)
 - [API reference](docs/api-reference.md)

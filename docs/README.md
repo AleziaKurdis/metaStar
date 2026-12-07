@@ -4,6 +4,8 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 
 ## Start here
 
+- [Install the Directory Server](install-directory-server.md)
+- [Install the ICE Server](install-ice-server.md)
 - [Project overview and status](../README.md)
 - [Architecture](architecture.md)
 - [Federation lifecycle](federation-lifecycle.md)
@@ -12,6 +14,7 @@ This directory contains documentation shared by the Directory Server and ICE Ser
 - [Directory Server ↔ ICE registration and operations](ice-registration.md)
 
 ## Component documentation
+
 
 - [Directory Server README](../directoryServer/README.md)
 - [ICE Server README](../iceServer/README.md)
