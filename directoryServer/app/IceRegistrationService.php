@@ -169,7 +169,7 @@ final class IceRegistrationService
         if (!is_array($url) || strtolower((string)($url['scheme'] ?? '')) !== 'https' ||
             empty($url['host']) || isset($url['user']) || isset($url['pass']) ||
             isset($url['query']) || isset($url['fragment'])) {
-            throw new RuntimeException('ice_control_url must be an HTTPS origin, for example https://203.0.113.10:7337.');
+            throw new RuntimeException('ice_control_url must be an HTTPS origin, for example https://203.0.113.10 (TCP 443 by default).');
         }
         if (isset($url['path']) && $url['path'] !== '' && $url['path'] !== '/') {
             throw new RuntimeException('ice_control_url must not include an API path.');
