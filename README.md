@@ -22,6 +22,16 @@ The services are developed together but do not need to run on the same machine. 
 
 **Development only. Not production-ready.** The current Go ICE implementation is an early prototype. Compatibility with unmodified Overte Domain Servers and clients must be demonstrated using real protocol interoperability tests before it can replace the official ICE service. Do not expose an unreviewed development service as a production endpoint.
 
+## Documentation
+
+Start with the [documentation index](docs/README.md).
+
+- [Architecture](docs/architecture.md)
+- [API reference](docs/api-reference.md)
+- [Directory Server ↔ ICE registration and operations](docs/ice-registration.md)
+- [Directory Server component guide](directoryServer/README.md)
+- [ICE Server component guide](iceServer/README.md)
+
 ## Repository layout
 
 ```text
