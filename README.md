@@ -11,12 +11,18 @@ SPDX-License-Identifier: Apache-2.0
 
 Independent infrastructure for the Overte metaverse.
 
+<img src="docs/images/Directory Server Infographic.jpg" alt="metaStar - Directory Server Infographic" width="100%">
+<img src="docs/images/Ice Server Infographic.jpg" alt="metaStar - Ice Server Infographic" width="100%">
+<img src="docs/images/Federation Service Network Infographic.jpg" alt="metaStar - Federation Service Network Infographic" width="100%">
+
 metaStar is organized as a monorepo with two independently deployable services:
 
 - **`directoryServer/`** — PHP 8.2+ Directory Service intended for conventional PHP hosting.
 - **`iceServer/`** — standalone Go ICE service intended for a Linux host with public UDP reachability.
 
 The services are developed together but do not need to run on the same machine. One ICE service is intended to support multiple independent Directory Services.
+
+<img src="docs/images/metaStar - Admin UI.jpg" alt="metaStar - Admin UI" width="49%"> <img src="docs/images/metaStar - User UI.jpg" alt="metaStar - User UI" width="40%">
 
 ## Origins and AI-assisted development
 
