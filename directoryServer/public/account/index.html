@@ -74,8 +74,8 @@
                 <div class="account-table-panel">
                     <div class="account-table-scroll">
                         <table class="account-places-table">
-                            <thead><tr><th>Thumbnail</th><th>Place Name</th><th>Maturity</th><th>Domain</th><th>Actions</th></tr></thead>
-                            <tbody id="places"><tr><td colspan="5" class="account-table-empty">Loading places…</td></tr></tbody>
+                            <thead><tr><th>Thumbnail</th><th>Place Name</th><th>Maturity</th><th>Place List</th><th>Domain</th><th>Actions</th></tr></thead>
+                            <tbody id="places"><tr><td colspan="6" class="account-table-empty">Loading places…</td></tr></tbody>
                         </table>
                     </div>
                     <div class="account-table-footer" id="places-footer"></div>
@@ -133,6 +133,9 @@
                 <select id="place-maturity" name="maturity">
                     <option value="unrated" selected>unrated</option><option value="everyone">everyone</option><option value="teen">teen</option><option value="mature">mature</option><option value="adult">adult</option>
                 </select>
+            </label>
+            <label class="place-editor-field place-editor-checkbox"><input id="place-visible-in-placelist" name="visibleInPlacelist" type="checkbox" checked> Visible in Places list
+                <small>When disabled, this place remains accessible by direct navigation but is not included in the public Places list.</small>
             </label>
             <label class="place-editor-field">Location &amp; Orientation*
                 <input id="place-address" name="address" type="text" required value="/0,0,0/0,0,0,1" pattern="/-?[0-9]+([.][0-9]*)?,-?[0-9]+([.][0-9]*)?,-?[0-9]+([.][0-9]*)?/-?[0-9]+([.][0-9]*)?,-?[0-9]+([.][0-9]*)?,-?[0-9]+([.][0-9]*)?,-?[0-9]+([.][0-9]*)?" title="Use /x,y,z/x,y,z,w with signed decimal numbers.">
