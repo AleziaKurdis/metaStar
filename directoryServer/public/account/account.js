@@ -217,6 +217,7 @@
         content.appendChild(header);
         [
             ['Description', place.description || '—'],
+            ['Visible in Place List', (place.visibleInPlacelist ?? true) ? 'Yes' : 'No'],
             ['Images', Array.isArray(place.images) ? place.images.join('\n') : ''],
             ['Tags', Array.isArray(place.tags) ? place.tags.join('\n') : ''],
             ['Maturity', place.maturity || 'unrated'],
@@ -322,6 +323,7 @@
         const images = document.getElementById('place-images').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
         const tags = document.getElementById('place-tags').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
         const maturity = document.getElementById('place-maturity').value;
+        const visibleInPlacelist = document.getElementById('place-visible-in-placelist').checked;
         if (thumbnail && !/^https?:\/\//i.test(thumbnail)) { showInline('place-editor-message', 'Thumbnail must be an HTTP(S) URL.', 'error'); return; }
         if (images.some(value => !/^https?:\/\//i.test(value))) { showInline('place-editor-message', 'Every image must be an HTTP(S) URL.', 'error'); return; }
         if (!description) {
@@ -337,7 +339,7 @@
             const dialog = document.getElementById('place-editor-dialog');
             if (dialog.dataset.mode === 'edit' && selectedPlace) {
                 const id = encodeURIComponent(selectedPlace.id || selectedPlace.placeId);
-                const changes = { name, description, thumbnail, images, tags, maturity, path: address };
+                const changes = { name, description, thumbnail, images, tags, maturity, path: address, visibleInPlacelist };
                 for (const [field, value] of Object.entries(changes)) {
                     await request('../api/v1/places/' + id + '/field/' + field, {
                         method: 'POST', body: JSON.stringify({ set: value })
@@ -350,7 +352,7 @@
                 await request('../api/v1/user/places', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ place: { name, description, address, domainId, thumbnail, images, tags, maturity } })
+                    body: JSON.stringify({ place: { name, description, address, domainId, thumbnail, images, tags, maturity, visibleInPlacelist } })
                 });
                 dialog.close();
                 await loadPlaces();
@@ -375,7 +377,7 @@
         if (!places.length) {
             const row = document.createElement('tr');
             const cell = makeText('td', 'account-table-empty', 'You do not have any places associated with your account yet.');
-            cell.colSpan = 5;
+            cell.colSpan = 6;
             row.appendChild(cell);
             container.appendChild(row);
             footer.textContent = '0 places';
@@ -395,6 +397,7 @@
             row.appendChild(nameCell);
 
             row.appendChild(makeText('td', '', place.maturity || 'unrated'));
+            row.appendChild(makeText('td', '', (place.visibleInPlacelist ?? true) ? 'Yes' : 'No'));
             row.appendChild(makeText('td', '', place.domain?.name || '—'));
 
             const actions = makeText('td', 'account-actions-cell', '');
@@ -630,6 +633,7 @@
         document.getElementById('place-images').value = (selectedPlace.images || []).join('\n');
         document.getElementById('place-tags').value = (selectedPlace.tags || []).join('\n');
         document.getElementById('place-maturity').value = selectedPlace.maturity || 'unrated';
+        document.getElementById('place-visible-in-placelist').checked = selectedPlace.visibleInPlacelist !== false;
         const storedAddress = String(selectedPlace.address || selectedPlace.path || '');
         const addressStart = storedAddress.indexOf('://');
         const pathStart = storedAddress.indexOf('/', addressStart >= 0 ? addressStart + 3 : 0);
