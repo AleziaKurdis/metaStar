@@ -79,14 +79,18 @@ assert(PlaceService::fieldValue($store, $place, 'current_attendance') === 7); //
 $info = PlaceService::info($store, $place);
 assert($info['placeId'] === $place['id']);
 assert($info['name'] === 'TestPlace');
+assert($info['visibleInPlacelist'] === true); // Existing places default to visible.
+assert(PlaceService::fieldValue($store, $place, 'visibleInPlacelist') === true);
 assert(!array_key_exists('displayName', $info));
 assert(!array_key_exists('displayName', PlaceService::FIELD_MAP));
 assert($info['current_attendance'] === 7);
 assert($info['domain']['id'] === $domain['id']);
 
-$store->update('places', $place['id'], ['currentAttendance' => 3, 'currentLastUpdateTime' => gmdate('c')]);
+$store->update('places', $place['id'], ['currentAttendance' => 3, 'currentLastUpdateTime' => gmdate('c'), 'visibleInPlacelist' => false]);
 $fresh = $store->first('places', static fn(array $p): bool => $p['id'] === $place['id']);
 assert(PlaceService::fieldValue($store, $fresh, 'current_attendance') === 3);
+assert(PlaceService::fieldValue($store, $fresh, 'visibleInPlacelist') === false);
+assert(PlaceService::info($store, $fresh)['visibleInPlacelist'] === false);
 
 foreach (glob($dir . '/*') ?: [] as $path) @unlink($path);
 @rmdir($dir);
