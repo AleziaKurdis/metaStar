@@ -7,7 +7,7 @@ final class PlaceService
 {
     public const FIELD_MAP = [
         'placeId' => 'id', 'id' => 'id', 'name' => 'name',
-        'description' => 'description', 'visibility' => 'visibility', 'domainId' => 'domainId',
+        'description' => 'description', 'visibility' => 'visibility', 'visibleInPlacelist' => 'visibleInPlacelist', 'domainId' => 'domainId',
         'maturity' => 'maturity', 'tags' => 'tags', 'managers' => 'managers',
         'address' => 'path', 'path' => 'path', 'thumbnail' => 'thumbnail', 'images' => 'images',
         'current_attendance' => 'currentAttendance', 'current_images' => 'currentImages',
@@ -107,6 +107,7 @@ final class PlaceService
         }
         $key = self::FIELD_MAP[$field] ?? null;
         if ($key === null) return null;
+        if ($field === 'visibleInPlacelist') return (bool)($place[$key] ?? true);
         if ($field === 'current_attendance') {
             $last = isset($place['currentLastUpdateTime']) ? strtotime((string)$place['currentLastUpdateTime']) : false;
             $config = $GLOBALS['overte_php_config'] ?? [];
