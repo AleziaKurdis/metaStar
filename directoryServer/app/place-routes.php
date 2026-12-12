@@ -20,6 +20,7 @@ $router->add('GET', '/api/v1/places', static function (array $params, JsonStore 
     $tags = array_values(array_filter(array_map('trim', explode(',', (string)($_GET['tag'] ?? '')))));
     $places = array_values(array_filter($store->all('places'), static function (array $place) use ($query, $maturity, $tags, $store): bool {
         if (($place['visibility'] ?? 'open') !== 'open') return false;
+        if (($place['visibleInPlacelist'] ?? true) !== true) return false;
         if ($query !== '' && stripos((string)($place['name'] ?? ''), $query) === false) return false;
         if ($maturity !== '' && ($place['maturity'] ?? 'unrated') !== $maturity) return false;
         if ($tags) {
@@ -151,6 +152,7 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     if (isset($input['images'])) foreach ($input['images'] as $image) if ($image === '' || !PlaceService::validateUrl($image)) Http::failure('images must contain valid HTTP(S) URLs');
     if (isset($input['tags']) && !PlaceService::validateStringArray($input['tags'])) Http::failure('tags must be an array of strings');
     if (isset($input['maturity']) && !in_array($input['maturity'], ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
+    if (isset($input['visibleInPlacelist']) && !is_bool($input['visibleInPlacelist'])) Http::failure('visibleInPlacelist must be a boolean');
     if (!PlaceService::validateAddress($address)) Http::failure('Invalid place address');
     $domain = $store->first('domains', static fn(array $d): bool => ($d['id'] ?? '') === $domainId);
     if (!$domain) Http::failure('Domain not found', 404);
@@ -162,6 +164,7 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
     $place = [
         'id' => JsonStore::uuid(), 'name' => $name,
         'description' => (string)($input['description'] ?? ''), 'visibility' => 'open',
+        'visibleInPlacelist' => $input['visibleInPlacelist'] ?? true,
         'maturity' => (string)($input['maturity'] ?? 'unrated'), 'tags' => array_values($input['tags'] ?? []), 'domainId' => $domainId,
         'managers' => [$account['username'] ?? ''], 'path' => $address, 'thumbnail' => ($input['thumbnail'] ?? '') !== '' ? $input['thumbnail'] : null, 'images' => array_values($input['images'] ?? []),
         'currentAttendance' => 0, 'currentImages' => [], 'currentInfo' => '', 'currentLastUpdateTime' => null,
@@ -286,6 +289,7 @@ $router->add('POST', '/api/v1/places/{placeId}/field/{fieldname}', static functi
         if ($duplicate) Http::failure('Place name already exists');
     }
     if ($field === 'visibility' && !in_array($value, ['open', 'friends', 'connections', 'private'], true)) Http::failure('Invalid visibility value');
+    if ($field === 'visibleInPlacelist' && !is_bool($value)) Http::failure('visibleInPlacelist must be a boolean');
     if ($field === 'maturity' && !in_array($value, ['unrated', 'everyone', 'teen', 'mature', 'adult'], true)) Http::failure('Invalid maturity value');
     if ($field === 'description' && trim($value) === '') Http::failure('description is required');
     if ($field === 'description' && !PlaceService::validateDescription($value)) Http::failure('description must not exceed 1024 characters');

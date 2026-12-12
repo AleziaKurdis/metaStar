@@ -228,7 +228,7 @@ final class DomainService
         $lastActivity = isset($place['lastActivity']) ? strtotime((string)$place['lastActivity']) : false;
         return [
             'placeId' => $place['id'], 'id' => $place['id'], 'name' => $place['name'] ?? '',
-            'visibility' => $place['visibility'] ?? 'open', 'address' => $address,
+            'visibility' => $place['visibility'] ?? 'open', 'visibleInPlacelist' => (bool)($place['visibleInPlacelist'] ?? true), 'address' => $address,
             'path' => $path, 'description' => $place['description'] ?? '',
             'maturity' => $place['maturity'] ?? 'unrated', 'tags' => $place['tags'] ?? [],
             'managers' => $place['managers'] ?? [], 'thumbnail' => $place['thumbnail'] ?? null,
