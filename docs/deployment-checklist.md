@@ -109,3 +109,73 @@ An empty active-peer list is not proof of an ICE failure: it can simply mean tha
 - [ICE TLS certificate setup](../iceServer/docs/tls-certificates.md)
 - [ICE enrollment protocol](../iceServer/docs/enrollment.md)
 - [Overte interoperability test procedure](../iceServer/docs/overte-interoperability.md)
+
+## Phase 6 — Configure an Overte Linux Domain Server to use this Directory Server
+
+Repeat these steps for each Linux Domain Server. **Each Domain Server must create a new Domain ID for this Directory Server.** Do not reuse a Domain ID that was created by another Directory Server. The new identity is created from the Overte Domain Server interface, not by manually adding a domain through the metaStar dashboard.
+
+### 6.1 Set the Metaverse URL
+
+Edit the Overte service configuration:
+
+    sudo nano /etc/opt/overte/default.conf
+
+Add or update the Metaverse URL:
+
+    HIFI_METAVERSE_URL=https://YOUR_DIRECTORY_SERVER_HOSTNAME
+
+Replace the example URL with the public HTTPS URL of your Directory Server. Keep the other existing settings in this file; do not replace the whole file.
+
+**Saving in nano:**
+
+1. Press `Ctrl + O` (write out / save).
+2. Press `Enter` to confirm the filename.
+3. Press `Ctrl + X` to exit.
+
+### 6.2 Configure the ICE Server address
+
+Set the ICE server address in the systemd service override:
+
+    sudo systemctl edit overte-domain-server@default.service
+
+Add the following, replacing the example address and port with the public ICE endpoint used by your installation:
+
+    [Service]
+    ExecStart=
+    ExecStart=/opt/overte/domain-server -i PUBLIC_ICE_ADDRESS:7337
+
+The empty `ExecStart=` line clears the service's original startup command; the following line supplies the replacement command with the ICE server address. Keep the ICE UDP port configured for your ICE Server (7337 in the default installation).
+
+Save and exit nano using `Ctrl + O`, `Enter`, then `Ctrl + X`.
+
+Apply the systemd override:
+
+    sudo systemctl daemon-reload
+
+### 6.3 Create a new Domain ID
+
+1. Start or restart the Overte Domain Server:
+
+       sudo systemctl restart overte-domain-server@default.service
+
+2. Open the Domain Server's administration/settings interface.
+3. Use **Create New Domain ID**.
+4. When the workflow requests an access token, provide the token issued for this Domain Server by the Directory Server. The token is configured in the Domain Server settings; it is not necessarily stored in `/etc/opt/overte/default.conf`.
+5. Complete the creation workflow and allow the Domain Server to upload its public key and report its ICE server address.
+
+**Important:** Do not reuse an old Domain ID from another Directory Server. Create a fresh Domain ID for this Directory Server. Each Domain Server should have its own identity and credentials.
+
+### 6.4 Verify
+
+Check that the service is running:
+
+    sudo systemctl status overte-domain-server@default.service
+
+To follow its logs:
+
+    sudo journalctl -u overte-domain-server@default.service -f
+
+Confirm in the Directory Server dashboard that the new domain appears and receives heartbeats. Also verify that the reported ICE address is correct.
+
+If the public-key upload or ICE-address update reports an authentication error, do not assume that the Metaverse URL or ICE address is wrong. Recheck the access token and complete the **Create New Domain ID** workflow with the appropriate token.
+
