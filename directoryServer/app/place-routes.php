@@ -17,10 +17,15 @@ $placeTokenForRequest = static function (JsonStore $store): ?array { return curr
 $router->add('GET', '/api/v1/places', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
     $query = trim((string)($_GET['search'] ?? ''));
     $maturity = trim((string)($_GET['maturity'] ?? ''));
+    $status = trim((string)($_GET['status'] ?? ''));
     $tags = array_values(array_filter(array_map('trim', explode(',', (string)($_GET['tag'] ?? '')))));
-    $places = array_values(array_filter($store->all('places'), static function (array $place) use ($query, $maturity, $tags, $store): bool {
+    $places = array_values(array_filter($store->all('places'), static function (array $place) use ($query, $maturity, $status, $tags, $store): bool {
         if (($place['visibility'] ?? 'open') !== 'open') return false;
         if (($place['visibleInPlacelist'] ?? true) !== true) return false;
+        if ($status === 'online') {
+            $domain = PlaceService::domainFor($store, $place);
+            if (!$domain || !($domain['active'] ?? false)) return false;
+        }
         if ($query !== '' && stripos((string)($place['name'] ?? ''), $query) === false) return false;
         if ($maturity !== '' && ($place['maturity'] ?? 'unrated') !== $maturity) return false;
         if ($tags) {
@@ -48,7 +53,7 @@ $router->add('GET', '/api/v1/places', static function (array $params, JsonStore 
         }
         return 0;
     });
-    $perPage = max(1, min(100, (int)($_GET['per_page'] ?? 50)));
+    $perPage = max(1, min(1000, (int)($_GET['per_page'] ?? 50)));
     $page = max(0, (int)($_GET['page_num'] ?? $_GET['page'] ?? 0));
     $total = count($places);
     $places = array_slice($places, $page * $perPage, $perPage);
