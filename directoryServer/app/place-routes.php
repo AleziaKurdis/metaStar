@@ -179,7 +179,15 @@ $router->add('POST', '/api/v1/user/places', static function (array $params, Json
 });
 
 $router->add('GET', '/api/v1/places/{placeId}', static function (array $params, JsonStore $store, Auth $auth, array $config): never {
-    $place = $store->first('places', static fn(array $p): bool => ($p['id'] ?? '') === $params['placeId']);
+    // AddressManager resolves hifi:// place URLs by name, while existing API
+    // clients may still address places by their UUID.
+    $lookup = $params['placeId'];
+    $place = $store->first('places', static fn(array $p): bool => ($p['id'] ?? '') === $lookup);
+    if (!$place) {
+        $place = $store->first('places', static fn(array $p): bool =>
+            strcasecmp((string)($p['name'] ?? ''), $lookup) === 0
+        );
+    }
     if (!$place) Http::failure('No such place', 404);
     $GLOBALS['overte_php_config'] = $config;
     $info = PlaceService::info($store, $place);
